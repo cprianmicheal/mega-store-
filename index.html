@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mega Store — Multi-Vendor E-Commerce Marketplace</title>
+    <meta
+      name="description"
+      content="Shop electronics, fashion, home essentials, and verified independent stores nationwide on Mega Store with escrow protection and multi-seller tracking."
+    />
+    <meta property="og:title" content="Mega Store — Multi-Vendor E-Commerce Marketplace" />
+    <meta
+      property="og:description"
+      content="Shop electronics, fashion, home essentials, and verified independent stores nationwide on Mega Store."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://i.ibb.co/zVdrDn6n/Mega-Store-Shopping-Logo.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://i.ibb.co/zVdrDn6n/Mega-Store-Shopping-Logo.png" />
+    <link rel="icon" type="image/png" href="https://i.ibb.co/zVdrDn6n/Mega-Store-Shopping-Logo.png" />
+    <link rel="apple-touch-icon" href="https://i.ibb.co/zVdrDn6n/Mega-Store-Shopping-Logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- SPA Route Restorer for Vercel, Netlify, and Static Hosts -->
+    <script type="text/javascript">
+      (function (l) {
+        if (l.search[1] === '/') {
+          var decoded = l.search
+            .slice(1)
+            .split('&')
+            .map(function (s) {
+              return s.replace(/~and~/g, '&');
+            })
+            .join('?');
+          window.history.replaceState(null, null, l.pathname.slice(0, -1) + decoded + l.hash);
+        } else if (l.search.indexOf('p=/') !== -1) {
+          var match = l.search.match(/p=\/([^&]*)/);
+          if (match && match[1]) {
+            var path = '/' + decodeURIComponent(match[1]);
+            window.history.replaceState(null, null, path + l.hash);
+          }
+        }
+      })(window.location);
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

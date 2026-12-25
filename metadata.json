@@ -1,0 +1,6 @@
+{
+  "name": "Mega Marketplace",
+  "description": "Premium multi-vendor marketplace ecosystem for products and services.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

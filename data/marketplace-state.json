@@ -1,0 +1,1081 @@
+{
+  "sessionSecret": "2aa3c46aacebb96ccd4497dd7f661000a41eed8ce67e90d8eadd487d5556c6a8",
+  "adminPasswordHash": "4964352ab89590b6a8226c04d1e43821:6f1ed86003c1187527d62492f9c9d466a6503d07336edecf051465e004c9d0aacff99d2daac968466a25dd26b9237e1c7e7c3761affadd232fb432843b71bea2",
+  "adminEmail": "support@megamarket.com",
+  "adminName": "Super Administrator",
+  "revenueSettings": {
+    "subscriptionPriceNgn": 500,
+    "freeTrialDays": 0,
+    "commissionEnabled": false,
+    "commissionPercent": 2.5,
+    "autoApproveSellers": false,
+    "autoApproveProducts": true
+  },
+  "staffAccounts": [
+    {
+      "id": "staff-super",
+      "name": "Super Admin",
+      "role": "super_admin",
+      "route": "/#admin",
+      "pinHash": null,
+      "hasPin": false,
+      "updatedAt": "2026-12-24T08:57:56.189Z"
+    },
+    {
+      "id": "staff-bookkeeper",
+      "name": "Marketplace Bookkeeper",
+      "role": "bookkeeper",
+      "route": "/@admin",
+      "pinHash": null,
+      "hasPin": false,
+      "updatedAt": "2026-12-24T08:57:56.189Z"
+    },
+    {
+      "id": "staff-money-checker",
+      "name": "Settlement & Money Checker",
+      "role": "money_checker",
+      "route": "/$admin",
+      "pinHash": null,
+      "hasPin": false,
+      "updatedAt": "2026-12-24T08:57:56.189Z"
+    },
+    {
+      "id": "staff-ad-manager",
+      "name": "Promotions & Ad Manager",
+      "role": "ad_manager",
+      "route": "/%admin",
+      "pinHash": null,
+      "hasPin": false,
+      "updatedAt": "2026-12-24T08:57:56.189Z"
+    }
+  ],
+  "settlementBanks": [
+    {
+      "id": "bank-uba-primary",
+      "bankName": "United Bank for Africa (UBA)",
+      "bankCode": "033",
+      "accountNumber": "2311406173",
+      "accountName": "Cyprian Michael Ojochogwu",
+      "isPrimary": true,
+      "verificationStatus": "unverified",
+      "notes": "Initial settlement bank account (verify via payment gateway API before enabling auto-payouts).",
+      "addedAt": "2026-12-24T08:57:56.189Z"
+    }
+  ],
+  "settlementHistory": [],
+  "paymentGateways": [
+    {
+      "provider": "paystack",
+      "displayName": "Paystack Checkout (Cards, Bank, USSD)",
+      "isActive": true,
+      "isDefault": true,
+      "publicKey": "",
+      "webhookUrl": "/api/webhooks/paystack",
+      "testStatus": "not_configured"
+    },
+    {
+      "provider": "monnify",
+      "displayName": "Monnify (Cards, Transfer & Virtual Accounts)",
+      "isActive": false,
+      "isDefault": false,
+      "publicKey": "",
+      "contractCode": "",
+      "webhookUrl": "/api/webhooks/monnify",
+      "testStatus": "not_configured"
+    },
+    {
+      "provider": "bank_transfer",
+      "displayName": "Platform Verified Bank Transfer",
+      "isActive": true,
+      "isDefault": false,
+      "publicKey": "",
+      "webhookUrl": "",
+      "publicInstructions": {
+        "instructionsText": "Request a dynamic virtual transfer reference at checkout and confirm receipt via gateway verification.",
+        "bankLabel": "Verified Escrow Collection Account"
+      },
+      "testStatus": "connected"
+    }
+  ],
+  "transactions": [],
+  "subscriptions": [
+    {
+      "id": "sub-st-1",
+      "sellerId": "usr-sel-1",
+      "storeId": "st-1",
+      "storeName": "TechNova Gadgets NG",
+      "sellerName": "TechNova Retail Ltd",
+      "sellerEmail": "seller@technova.ng",
+      "sellerWhatsapp": "08023456789",
+      "monthlyFeeNgn": 500,
+      "status": "active",
+      "autoRenew": true,
+      "trialEndsAt": "2026-12-04T08:57:56.189Z",
+      "expiresAt": "2027-01-15T08:57:56.189Z",
+      "lastPaidAt": "2026-12-16T08:57:56.189Z",
+      "paymentHistory": [
+        {
+          "id": "spay-1",
+          "reference": "SUB-PSK-904811",
+          "amountNgn": 500,
+          "gateway": "paystack",
+          "status": "paid",
+          "paidAt": "2026-12-16T08:57:56.189Z"
+        }
+      ]
+    },
+    {
+      "id": "sub-st-2",
+      "sellerId": "usr-sel-2",
+      "storeId": "st-2",
+      "storeName": "Luxe Apparel Lagos",
+      "sellerName": "Luxe Studio",
+      "sellerEmail": "hello@luxeapparel.ng",
+      "sellerWhatsapp": "08034567890",
+      "monthlyFeeNgn": 500,
+      "status": "pending",
+      "autoRenew": false,
+      "trialEndsAt": "2026-12-27T08:57:56.189Z",
+      "expiresAt": "",
+      "paymentHistory": []
+    }
+  ],
+  "cmsPublished": {
+    "themeName": "Mega Store Classic",
+    "colors": {
+      "primary": "#142B4A",
+      "secondary": "#F47B20",
+      "headerBg": "#FFFFFF",
+      "footerBg": "#142B4A",
+      "background": "#F3F5F8",
+      "text": "#17202B",
+      "buttonBg": "#F47B20",
+      "navBg": "#142B4A",
+      "promoBg": "#FFF7ED"
+    },
+    "branding": {
+      "siteName": "Mega Store",
+      "tagline": "Verified Multi-Vendor Marketplace",
+      "logoUrl": "",
+      "faviconUrl": "",
+      "announcementText": "Pay After Delivery Protection • Free Customer Accounts • Free Seller Registration (₦500/month to Sell)",
+      "announcementLink": "/sell",
+      "showAnnouncement": true,
+      "supportEmail": "support@megamarket.com",
+      "supportPhone": "+234 704 409 544",
+      "footerAbout": "Mega Store connects verified independent merchants across Nigeria with buyers nationwide under full escrow and multi-seller shipment tracking.",
+      "footerAddress": "Ankpa & Lagos Fulfilment Hubs, Nigeria",
+      "footerCopyright": "Mega Store Multi-Vendor Marketplace. All rights reserved."
+    },
+    "banners": [
+      {
+        "id": "bnr-main-1",
+        "title": "Shop Thousands of Verified Stores in One Cart",
+        "subtitle": "Electronics, fashion, beauty, home & office essentials delivered nationwide with per-seller tracking.",
+        "ctaText": "Shop Featured Deals",
+        "ctaLink": "/explore",
+        "imageUrl": "/images/hero-marketplace.jpg",
+        "badgeText": "Marketplace Deals",
+        "isActive": true,
+        "position": 1
+      },
+      {
+        "id": "bnr-tech-2",
+        "title": "Pro Computing, Audio & Mobile Tech",
+        "subtitle": "Compare specs across verified Nigerian tech stores with secure Paystack & Monnify checkout.",
+        "ctaText": "Explore Electronics",
+        "ctaLink": "/explore?category=Electronics",
+        "imageUrl": "/images/promo-electronics.jpg",
+        "badgeText": "Tech Spotlight",
+        "isActive": true,
+        "position": 2
+      },
+      {
+        "id": "bnr-fashion-3",
+        "title": "Contemporary Fashion & Everyday Essentials",
+        "subtitle": "Fresh arrivals from independent Nigerian boutiques and leathercraft ateliers.",
+        "ctaText": "Browse Fashion",
+        "ctaLink": "/explore?category=Fashion",
+        "imageUrl": "/images/promo-fashion.jpg",
+        "badgeText": "New Season",
+        "isActive": true,
+        "position": 3
+      }
+    ],
+    "campaigns": [
+      {
+        "id": "cmp-seasonal-1",
+        "festival": "Special Promotional Campaign",
+        "headline": "Seasonal Mega Deals — Up to 35% Off Top Categories",
+        "description": "Save across electronics, home essentials, and fashion from verified Mega Store merchants.",
+        "bannerImageUrl": "/images/promo-seasonal.jpg",
+        "accentColor": "#F47B20",
+        "ctaText": "View Flash Offers",
+        "ctaLink": "/explore?flash=true",
+        "isActive": true
+      }
+    ],
+    "sections": [
+      {
+        "id": "sec-hero",
+        "type": "hero_carousel",
+        "title": "Featured Promotions",
+        "isVisible": true,
+        "position": 1
+      },
+      {
+        "id": "sec-cats",
+        "type": "categories_strip",
+        "title": "Shop by Category",
+        "isVisible": true,
+        "position": 2
+      },
+      {
+        "id": "sec-flash",
+        "type": "flash_sales",
+        "title": "Flash Sales",
+        "subtitle": "Limited-time merchant price drops",
+        "isVisible": true,
+        "position": 3
+      },
+      {
+        "id": "sec-trend",
+        "type": "trending_products",
+        "title": "Trending Across Mega Store",
+        "subtitle": "High-demand items shoppers are viewing right now",
+        "isVisible": true,
+        "position": 4
+      },
+      {
+        "id": "sec-best",
+        "type": "best_selling",
+        "title": "Best-Selling Products",
+        "subtitle": "Top-rated picks with verified buyer reviews",
+        "isVisible": true,
+        "position": 5
+      },
+      {
+        "id": "sec-new",
+        "type": "new_arrivals",
+        "title": "New Arrivals",
+        "subtitle": "Freshly listed inventory from verified stores",
+        "isVisible": true,
+        "position": 6
+      },
+      {
+        "id": "sec-sellers",
+        "type": "featured_sellers",
+        "title": "Featured Verified Stores",
+        "subtitle": "Visit dedicated seller storefronts directly",
+        "isVisible": true,
+        "position": 7
+      },
+      {
+        "id": "sec-offers",
+        "type": "special_offers",
+        "title": "Special Value Offers",
+        "subtitle": "Curated seasonal bundles and multi-item savings",
+        "isVisible": true,
+        "position": 8
+      },
+      {
+        "id": "sec-rec",
+        "type": "recommended_products",
+        "title": "Recommended For You",
+        "subtitle": "Popular items tailored to your browsing categories",
+        "isVisible": true,
+        "position": 9
+      },
+      {
+        "id": "sec-recent",
+        "type": "recently_viewed",
+        "title": "Recently Viewed",
+        "isVisible": true,
+        "position": 10
+      }
+    ],
+    "savedThemePresets": [
+      {
+        "id": "preset-classic",
+        "name": "Mega Store Classic (Navy & Orange)",
+        "colors": {
+          "primary": "#142B4A",
+          "secondary": "#F47B20",
+          "headerBg": "#FFFFFF",
+          "footerBg": "#142B4A",
+          "background": "#F3F5F8",
+          "text": "#17202B",
+          "buttonBg": "#F47B20",
+          "navBg": "#142B4A",
+          "promoBg": "#FFF7ED"
+        }
+      },
+      {
+        "id": "preset-blackfriday",
+        "name": "Black Friday Dark Slate",
+        "colors": {
+          "primary": "#0F172A",
+          "secondary": "#F47B20",
+          "headerBg": "#FFFFFF",
+          "footerBg": "#0F172A",
+          "background": "#F1F5F9",
+          "text": "#0F172A",
+          "buttonBg": "#EA580C",
+          "navBg": "#0F172A",
+          "promoBg": "#FFF7ED"
+        }
+      },
+      {
+        "id": "preset-ramadan-eid",
+        "name": "Eid & Ramadan Emerald",
+        "colors": {
+          "primary": "#0F3D3E",
+          "secondary": "#D97706",
+          "headerBg": "#FFFFFF",
+          "footerBg": "#0F3D3E",
+          "background": "#F4F7F6",
+          "text": "#17202B",
+          "buttonBg": "#D97706",
+          "navBg": "#0F3D3E",
+          "promoBg": "#FEF3C7"
+        }
+      },
+      {
+        "id": "preset-valentine",
+        "name": "Valentine Crimson & Navy",
+        "colors": {
+          "primary": "#142B4A",
+          "secondary": "#DC2626",
+          "headerBg": "#FFFFFF",
+          "footerBg": "#142B4A",
+          "background": "#F8F5F6",
+          "text": "#17202B",
+          "buttonBg": "#DC2626",
+          "navBg": "#142B4A",
+          "promoBg": "#FEF2F2"
+        }
+      }
+    ],
+    "updatedAt": "2026-12-24T08:57:56.127Z"
+  },
+  "cmsDraft": {
+    "themeName": "Mega Store Classic",
+    "colors": {
+      "primary": "#142B4A",
+      "secondary": "#F47B20",
+      "headerBg": "#FFFFFF",
+      "footerBg": "#142B4A",
+      "background": "#F3F5F8",
+      "text": "#17202B",
+      "buttonBg": "#F47B20",
+      "navBg": "#142B4A",
+      "promoBg": "#FFF7ED"
+    },
+    "branding": {
+      "siteName": "Mega Store",
+      "tagline": "Verified Multi-Vendor Marketplace",
+      "logoUrl": "",
+      "faviconUrl": "",
+      "announcementText": "Pay After Delivery Protection • Free Customer Accounts • Free Seller Registration (₦500/month to Sell)",
+      "announcementLink": "/sell",
+      "showAnnouncement": true,
+      "supportEmail": "support@megamarket.com",
+      "supportPhone": "+234 704 409 544",
+      "footerAbout": "Mega Store connects verified independent merchants across Nigeria with buyers nationwide under full escrow and multi-seller shipment tracking.",
+      "footerAddress": "Ankpa & Lagos Fulfilment Hubs, Nigeria",
+      "footerCopyright": "Mega Store Multi-Vendor Marketplace. All rights reserved."
+    },
+    "banners": [
+      {
+        "id": "bnr-main-1",
+        "title": "Shop Thousands of Verified Stores in One Cart",
+        "subtitle": "Electronics, fashion, beauty, home & office essentials delivered nationwide with per-seller tracking.",
+        "ctaText": "Shop Featured Deals",
+        "ctaLink": "/explore",
+        "imageUrl": "/images/hero-marketplace.jpg",
+        "badgeText": "Marketplace Deals",
+        "isActive": true,
+        "position": 1
+      },
+      {
+        "id": "bnr-tech-2",
+        "title": "Pro Computing, Audio & Mobile Tech",
+        "subtitle": "Compare specs across verified Nigerian tech stores with secure Paystack & Monnify checkout.",
+        "ctaText": "Explore Electronics",
+        "ctaLink": "/explore?category=Electronics",
+        "imageUrl": "/images/promo-electronics.jpg",
+        "badgeText": "Tech Spotlight",
+        "isActive": true,
+        "position": 2
+      },
+      {
+        "id": "bnr-fashion-3",
+        "title": "Contemporary Fashion & Everyday Essentials",
+        "subtitle": "Fresh arrivals from independent Nigerian boutiques and leathercraft ateliers.",
+        "ctaText": "Browse Fashion",
+        "ctaLink": "/explore?category=Fashion",
+        "imageUrl": "/images/promo-fashion.jpg",
+        "badgeText": "New Season",
+        "isActive": true,
+        "position": 3
+      }
+    ],
+    "campaigns": [
+      {
+        "id": "cmp-seasonal-1",
+        "festival": "Special Promotional Campaign",
+        "headline": "Seasonal Mega Deals — Up to 35% Off Top Categories",
+        "description": "Save across electronics, home essentials, and fashion from verified Mega Store merchants.",
+        "bannerImageUrl": "/images/promo-seasonal.jpg",
+        "accentColor": "#F47B20",
+        "ctaText": "View Flash Offers",
+        "ctaLink": "/explore?flash=true",
+        "isActive": true
+      }
+    ],
+    "sections": [
+      {
+        "id": "sec-hero",
+        "type": "hero_carousel",
+        "title": "Featured Promotions",
+        "isVisible": true,
+        "position": 1
+      },
+      {
+        "id": "sec-cats",
+        "type": "categories_strip",
+        "title": "Shop by Category",
+        "isVisible": true,
+        "position": 2
+      },
+      {
+        "id": "sec-flash",
+        "type": "flash_sales",
+        "title": "Flash Sales",
+        "subtitle": "Limited-time merchant price drops",
+        "isVisible": true,
+        "position": 3
+      },
+      {
+        "id": "sec-trend",
+        "type": "trending_products",
+        "title": "Trending Across Mega Store",
+        "subtitle": "High-demand items shoppers are viewing right now",
+        "isVisible": true,
+        "position": 4
+      },
+      {
+        "id": "sec-best",
+        "type": "best_selling",
+        "title": "Best-Selling Products",
+        "subtitle": "Top-rated picks with verified buyer reviews",
+        "isVisible": true,
+        "position": 5
+      },
+      {
+        "id": "sec-new",
+        "type": "new_arrivals",
+        "title": "New Arrivals",
+        "subtitle": "Freshly listed inventory from verified stores",
+        "isVisible": true,
+        "position": 6
+      },
+      {
+        "id": "sec-sellers",
+        "type": "featured_sellers",
+        "title": "Featured Verified Stores",
+        "subtitle": "Visit dedicated seller storefronts directly",
+        "isVisible": true,
+        "position": 7
+      },
+      {
+        "id": "sec-offers",
+        "type": "special_offers",
+        "title": "Special Value Offers",
+        "subtitle": "Curated seasonal bundles and multi-item savings",
+        "isVisible": true,
+        "position": 8
+      },
+      {
+        "id": "sec-rec",
+        "type": "recommended_products",
+        "title": "Recommended For You",
+        "subtitle": "Popular items tailored to your browsing categories",
+        "isVisible": true,
+        "position": 9
+      },
+      {
+        "id": "sec-recent",
+        "type": "recently_viewed",
+        "title": "Recently Viewed",
+        "isVisible": true,
+        "position": 10
+      }
+    ],
+    "savedThemePresets": [
+      {
+        "id": "preset-classic",
+        "name": "Mega Store Classic (Navy & Orange)",
+        "colors": {
+          "primary": "#142B4A",
+          "secondary": "#F47B20",
+          "headerBg": "#FFFFFF",
+          "footerBg": "#142B4A",
+          "background": "#F3F5F8",
+          "text": "#17202B",
+          "buttonBg": "#F47B20",
+          "navBg": "#142B4A",
+          "promoBg": "#FFF7ED"
+        }
+      },
+      {
+        "id": "preset-blackfriday",
+        "name": "Black Friday Dark Slate",
+        "colors": {
+          "primary": "#0F172A",
+          "secondary": "#F47B20",
+          "headerBg": "#FFFFFF",
+          "footerBg": "#0F172A",
+          "background": "#F1F5F9",
+          "text": "#0F172A",
+          "buttonBg": "#EA580C",
+          "navBg": "#0F172A",
+          "promoBg": "#FFF7ED"
+        }
+      },
+      {
+        "id": "preset-ramadan-eid",
+        "name": "Eid & Ramadan Emerald",
+        "colors": {
+          "primary": "#0F3D3E",
+          "secondary": "#D97706",
+          "headerBg": "#FFFFFF",
+          "footerBg": "#0F3D3E",
+          "background": "#F4F7F6",
+          "text": "#17202B",
+          "buttonBg": "#D97706",
+          "navBg": "#0F3D3E",
+          "promoBg": "#FEF3C7"
+        }
+      },
+      {
+        "id": "preset-valentine",
+        "name": "Valentine Crimson & Navy",
+        "colors": {
+          "primary": "#142B4A",
+          "secondary": "#DC2626",
+          "headerBg": "#FFFFFF",
+          "footerBg": "#142B4A",
+          "background": "#F8F5F6",
+          "text": "#17202B",
+          "buttonBg": "#DC2626",
+          "navBg": "#142B4A",
+          "promoBg": "#FEF2F2"
+        }
+      }
+    ],
+    "updatedAt": "2026-12-24T08:57:56.127Z"
+  },
+  "cmsHistory": [],
+  "experienceSettings": {
+    "loadingScreen": {
+      "enabled": true,
+      "logoUrl": "https://i.ibb.co/zVdrDn6n/Mega-Store-Shopping-Logo.png",
+      "message": "Welcome to Mega Store",
+      "subMessage": "Verified Multi-Vendor Marketplace & National Delivery",
+      "rotationSpeedSec": 3.5,
+      "minDurationMs": 850,
+      "maxDurationMs": 2200,
+      "showOncePerSession": true,
+      "ringColor": "#F47B20",
+      "backgroundColor": "#142B4A"
+    },
+    "serviceHeroes": {
+      "customer": {
+        "key": "customer",
+        "label": "Customer Shopping & Registration",
+        "imageUrl": "/images/hero-customer.jpg",
+        "title": "Shop Thousands of Verified Sellers Nationwide",
+        "subtitle": "Free customer accounts, strict Pay After Delivery checkout, and live order tracking codes.",
+        "ctaText": "Create Free Buyer Account",
+        "updatedAt": "2026-12-25T00:46:46.775Z"
+      },
+      "seller": {
+        "key": "seller",
+        "label": "Seller Registration & Storefront",
+        "imageUrl": "/images/hero-seller.jpg",
+        "title": "Launch Your Online Store in Minutes",
+        "subtitle": "Free seller registration with auto-generated Selar-style share links, then ₦500/month to publish and sell. Customers always shop free.",
+        "ctaText": "Open Your Free Seller Store",
+        "updatedAt": "2026-12-25T00:46:46.775Z"
+      },
+      "logistics": {
+        "key": "logistics",
+        "label": "Logistics & Dispatch Riders",
+        "imageUrl": "/images/hero-logistics.jpg",
+        "title": "Deliver Across All 36 Nigerian States & FCT Abuja",
+        "subtitle": "Connect with verified dispatch riders, interstate courier fleets, and Pay on Delivery collection.",
+        "ctaText": "Become a Verified Dispatch Partner",
+        "updatedAt": "2026-12-25T00:46:46.775Z"
+      },
+      "services": {
+        "key": "services",
+        "label": "Services Marketplace & Providers",
+        "imageUrl": "/images/hero-services.jpg",
+        "title": "Book Verified Technicians, Installers & Pros",
+        "subtitle": "Hire vetted solar engineers, device repair specialists, and professional service teams.",
+        "ctaText": "List or Book Verified Services",
+        "updatedAt": "2026-12-25T00:46:46.775Z"
+      },
+      "registration": {
+        "key": "registration",
+        "label": "General Account Sign-Up Hero",
+        "imageUrl": "/images/hero-customer.jpg",
+        "title": "One Trusted Account for Buyers, Sellers & Partners",
+        "subtitle": "Sign up free, verify your email, and unlock dedicated dashboards tailored to your activity.",
+        "ctaText": "Get Started Free",
+        "updatedAt": "2026-12-25T00:46:46.775Z"
+      }
+    },
+    "uploadedMediaRegistry": [
+      {
+        "id": "media-cust",
+        "label": "Default Customer Shopping Hero",
+        "url": "/images/hero-customer.jpg",
+        "assignedTo": "customer",
+        "createdAt": "2026-12-25T00:46:46.775Z"
+      },
+      {
+        "id": "media-sell",
+        "label": "Default Seller Studio Hero",
+        "url": "/images/hero-seller.jpg",
+        "assignedTo": "seller",
+        "createdAt": "2026-12-25T00:46:46.775Z"
+      },
+      {
+        "id": "media-log",
+        "label": "Default Logistics Fleet Hero",
+        "url": "/images/hero-logistics.jpg",
+        "assignedTo": "logistics",
+        "createdAt": "2026-12-25T00:46:46.775Z"
+      },
+      {
+        "id": "media-svc",
+        "label": "Default Service Engineer Hero",
+        "url": "/images/hero-services.jpg",
+        "assignedTo": "services",
+        "createdAt": "2026-12-25T00:46:46.775Z"
+      },
+      {
+        "id": "media-logo",
+        "label": "Official Mega Store Logo",
+        "url": "https://i.ibb.co/zVdrDn6n/Mega-Store-Shopping-Logo.png",
+        "assignedTo": "loading_logo",
+        "createdAt": "2026-12-25T00:46:46.775Z"
+      }
+    ],
+    "registrationPage": {
+      "headline": "Create Your Mega Store Account",
+      "subheadline": "Join thousands of Nigerians buying safely with Pay After Delivery, selling online, or dispatching nationwide.",
+      "defaultRole": "customer",
+      "enabledRoles": [
+        "customer",
+        "seller",
+        "logistics_provider",
+        "service_provider"
+      ],
+      "requireEmailVerification": true,
+      "showBenefitsList": true
+    },
+    "liveOrderNotifications": {
+      "enabled": true,
+      "pauseGlobalFeed": false,
+      "position": "bottom-left",
+      "displayDurationMs": 5000,
+      "intervalMs": 11000,
+      "requireCustomerConsent": true,
+      "hidePiiStrictly": true
+    },
+    "updatedAt": "2026-12-25T00:46:46.775Z"
+  },
+  "websitePolicies": [
+    {
+      "key": "general_terms",
+      "title": "General Terms & Conditions",
+      "summary": "Rules governing access, account integrity, lawful marketplace conduct, and cybersecurity compliance on Mega Store.",
+      "version": 1,
+      "requireReacceptance": true,
+      "updatedAt": "2026-12-25T00:46:46.775Z",
+      "content": "1. Platform Scope: Mega Store operates as a multi-vendor marketplace connecting buyers, verified sellers, dispatch logistics partners, and service providers across all 36 states of Nigeria and the FCT.\n\n2. Account Responsibility: Each individual may maintain authentic credentials. Automated bots, impersonation, duplicate spam accounts, and unauthorized scraping are strictly prohibited and monitored.\n\n3. Enforcement & Appeals: Accounts flagged for suspicious or abusive patterns may be temporarily restricted pending human administrator review. Permanent suspension applies strictly to verified fraud after administrative inspection."
+    },
+    {
+      "key": "privacy_policy",
+      "title": "Privacy & Data Protection Policy",
+      "summary": "How Mega Store protects personal data, enforces zero-PII public notifications, and respects consent choices.",
+      "version": 1,
+      "requireReacceptance": true,
+      "updatedAt": "2026-12-25T00:46:46.775Z",
+      "content": "1. Data Minimization: Mega Store collects only essential delivery, contact, and verification details required to fulfill orders and protect accounts.\n\n2. Public Order Alerts Privacy: Live website order notifications strictly display only first name (or anonymous label), city/state, and product name—never email addresses, phone numbers, or home street addresses. Buyers may opt out at checkout or in Account Security Settings anytime.\n\n3. Access & Security: Sensitive payment and admin logs are isolated server-side with salted cryptographic hashing and TLS encryption."
+    },
+    {
+      "key": "buyer_policy",
+      "title": "Buyer & Pay-After-Delivery Policy",
+      "summary": "Customer rights, Pay After Delivery verification codes, inspection before payment, and fraud reporting.",
+      "version": 1,
+      "requireReacceptance": true,
+      "updatedAt": "2026-12-25T00:46:46.775Z",
+      "content": "1. Pay After Delivery Guarantee: Buyers on Mega Store are not required to make online upfront payments or share card details at checkout. Payment is due only after physical receipt and inspection of the delivered item.\n\n2. Order & Delivery Verification Codes: Every order generates a unique Order Code and 6-digit Delivery Code so buyers can verify genuine status updates inside My Account and prevent impersonation scams.\n\n3. Fair Ordering: Repeated fake orders or deliberate refusal of confirmed dispatches without valid cause may trigger manual risk review."
+    },
+    {
+      "key": "seller_policy",
+      "title": "Seller Verification & Listing Policy",
+      "summary": "Store listing accuracy, ₦500/month subscription terms, truthful product representation, and verification badges.",
+      "version": 1,
+      "requireReacceptance": true,
+      "updatedAt": "2026-12-25T00:46:46.775Z",
+      "content": "1. Authentic Listings: Sellers must publish genuine product images, accurate prices, and truthful stock quantities. Counterfeit, stolen, or prohibited items are removed immediately.\n\n2. Seller Verification: Newly registered stores show \"Verification Pending\" until identity and business documents are reviewed and approved by Mega Store Super Admin. Verified badges cannot be self-assigned.\n\n3. Pricing & Subscription: Seller registration is permanently free with no free trial period. To publish products and actively sell on Mega Store, sellers maintain an active ₦500/month subscription renewed every 30 days. Seller payouts and admin commissions are tracked transparently in the verified settlement ledger."
+    },
+    {
+      "key": "logistics_policy",
+      "title": "Logistics & Dispatch Partner Policy",
+      "summary": "Dispatch rider accountability, interstate coverage integrity, OTP handoff verification, and POD settlement rules.",
+      "version": 1,
+      "requireReacceptance": true,
+      "updatedAt": "2026-12-25T00:46:46.775Z",
+      "content": "1. Verification Requirement: Independent dispatch riders and courier companies must submit valid identification and vehicle details for administrative review before earning the \"Verified Logistics Provider\" badge.\n\n2. Safe Parcel Handling & OTP: Partners must protect parcels from pickup to doorstep and verify recipient delivery codes where required.\n\n3. POD Remittance: Any Pay on Delivery collection handled by an authorized courier must be logged accurately and remitted without unauthorized deductions."
+    },
+    {
+      "key": "refund_policy",
+      "title": "Refund, Dispute & Cancellation Policy",
+      "summary": "How damaged, wrong, or unfulfilled orders are inspected, cancelled, or refunded with administrative oversight.",
+      "version": 1,
+      "requireReacceptance": true,
+      "updatedAt": "2026-12-25T00:46:46.775Z",
+      "content": "1. Inspection at Delivery: Under Pay After Delivery, buyers should inspect package condition and match items against their Order Code before settling payment.\n\n2. Order Cancellation: Unconfirmed orders may be cancelled cleanly before dispatch. Once dispatched, contact Mega Store Support or open a Protection Report in the Customer Protection Center.\n\n3. Dispute Resolution: Fraud reports, wrong-item claims, and delivery complaints submitted through the Fraud Reporting Center are reviewed by Mega Store administrators with evidence tracking."
+    }
+  ],
+  "policyAcceptances": [],
+  "verificationRequests": [],
+  "fraudReports": [],
+  "fraudAlerts": [],
+  "notificationTemplates": [
+    {
+      "key": "reminder_3_days_before",
+      "title": "3 Days Before Subscription Expiry",
+      "channel": "both",
+      "subject": "Reminder: Your Mega Store seller subscription expires in 3 days",
+      "body": "Hello {{seller_name}}, your store \"{{store_name}}\" subscription expires on {{expiry_date}}. Renew for {{amount}} via {{renewal_link}} to keep uploading products and receiving orders without interruption. {{payment_instructions}}",
+      "isActive": true,
+      "updatedAt": "2026-12-24T08:57:56.128Z"
+    },
+    {
+      "key": "reminder_on_expiry",
+      "title": "On Subscription Expiration Date",
+      "channel": "both",
+      "subject": "Action Required: Your Mega Store seller subscription expires today",
+      "body": "Hello {{seller_name}}, your Mega Store plan for \"{{store_name}}\" expires today ({{expiry_date}}). Amount due: {{amount}}. Renew immediately at {{renewal_link}}. {{payment_instructions}}",
+      "isActive": true,
+      "updatedAt": "2026-12-24T08:57:56.128Z"
+    },
+    {
+      "key": "reminder_3_days_after",
+      "title": "3 Days After Expiration",
+      "channel": "both",
+      "subject": "Your Mega Store store selling privileges are paused",
+      "body": "Hello {{seller_name}}, \"{{store_name}}\" expired on {{expiry_date}}. Your products and order history are safely preserved. Pay {{amount}} via {{renewal_link}} to restore selling immediately. {{payment_instructions}}",
+      "isActive": true,
+      "updatedAt": "2026-12-24T08:57:56.128Z"
+    },
+    {
+      "key": "reminder_7_days_after",
+      "title": "7 Days After Expiration (Final Notice)",
+      "channel": "both",
+      "subject": "Final Reminder: Restore \"{{store_name}}\" on Mega Store",
+      "body": "Hello {{seller_name}}, it has been 7 days since \"{{store_name}}\" expired on {{expiry_date}}. Outstanding: {{amount}}. Renew securely at {{renewal_link}}. {{payment_instructions}}",
+      "isActive": true,
+      "updatedAt": "2026-12-24T08:57:56.128Z"
+    },
+    {
+      "key": "subscription_renewed",
+      "title": "Subscription Payment Confirmed",
+      "channel": "both",
+      "subject": "Payment Confirmed — \"{{store_name}}\" is Active!",
+      "body": "Thank you {{seller_name}}! Your {{amount}} subscription payment for \"{{store_name}}\" has been verified. Your store is active until {{expiry_date}}.",
+      "isActive": true,
+      "updatedAt": "2026-12-24T08:57:56.128Z"
+    }
+  ],
+  "notificationLogs": [],
+  "logisticsTrackings": [
+    {
+      "trackingNumber": "MGS-TRK-TEST01",
+      "bookingReference": "LGS-BK-TEST01",
+      "providerName": "SwiftNaija Express",
+      "status": "Picked Up",
+      "pickupState": "Kogi",
+      "pickupLga": "Ankpa",
+      "deliveryState": "FCT Abuja",
+      "deliveryLga": "AMAC",
+      "podConfirmed": false,
+      "events": [],
+      "updatedAt": "2026-12-24T09:16:26.811Z"
+    },
+    {
+      "trackingNumber": "MGS-TRK-882410",
+      "bookingReference": "LGS-BK-100421",
+      "providerName": "SwiftNaija Express Logistics",
+      "status": "In Transit",
+      "pickupState": "Lagos",
+      "pickupLga": "Ikeja",
+      "deliveryState": "FCT Abuja",
+      "deliveryLga": "Municipal Area Council (AMAC)",
+      "riderName": "Ibrahim Musa",
+      "estimatedDelivery": "Next business day",
+      "podConfirmed": false,
+      "events": [
+        {
+          "status": "In Transit",
+          "location": "Lokoja Interstate Transit Hub, Kogi",
+          "note": "Parcel scanned and cleared interstate express corridor.",
+          "timestamp": "2026-12-24T07:16:26.766Z"
+        },
+        {
+          "status": "Picked Up",
+          "location": "Ikeja Dispatch Hub, Lagos",
+          "note": "Package collected from merchant hub in sealed parcel.",
+          "timestamp": "2026-12-23T23:16:26.766Z"
+        },
+        {
+          "status": "Rider Assigned",
+          "location": "Ikeja, Lagos",
+          "note": "Assigned verified dispatch rider Ibrahim Musa.",
+          "timestamp": "2026-12-23T21:16:26.766Z"
+        },
+        {
+          "status": "Booking Requested",
+          "location": "Ikeja, Lagos",
+          "note": "Logistics booking requested on Mega Store.",
+          "timestamp": "2026-12-23T19:16:26.766Z"
+        }
+      ],
+      "updatedAt": "2026-12-24T07:16:26.766Z"
+    }
+  ],
+  "adPricing": {
+    "id": "default",
+    "currency": "NGN",
+    "platformDailyFees": {
+      "facebook": 0,
+      "instagram": 0,
+      "tiktok": 0,
+      "whatsapp": 0,
+      "multi_platform": 0
+    },
+    "dailyBudgetOptions": [
+      3000,
+      5000,
+      10000,
+      20000,
+      50000
+    ],
+    "minCampaignDays": 3,
+    "maxCampaignDays": 90,
+    "defaultServiceChargeNgn": 0,
+    "discountEnabled": false,
+    "discountPercent": 0,
+    "discountLabel": "",
+    "pricingNote": "Advertising management fees are billed separately from your actual social media ad spend. Final pricing is confirmed in your admin quotation before payment.",
+    "updatedAt": "2026-12-25T01:01:36.053Z"
+  },
+  "adPackages": [
+    {
+      "id": "adpkg-starter-social",
+      "name": "Single Platform Boost",
+      "slug": "single-platform-boost",
+      "tagline": "For sellers testing one core channel",
+      "description": "Manual campaign setup and monitoring on your choice of Facebook, Instagram, TikTok, or WhatsApp.",
+      "platforms": [
+        "facebook"
+      ],
+      "dailyManagementFeeNgn": 0,
+      "suggestedDailyAdSpendNgn": 5000,
+      "minDurationDays": 3,
+      "serviceChargeNgn": 0,
+      "discountPercent": 0,
+      "features": [
+        "Creative review & caption polish",
+        "Audience & location targeting setup",
+        "Separate daily ad spend tracking",
+        "End-of-campaign performance report"
+      ],
+      "isFeatured": false,
+      "isActive": true,
+      "sortOrder": 1,
+      "createdAt": "2026-12-25T01:01:36.053Z",
+      "updatedAt": "2026-12-25T01:01:36.053Z"
+    },
+    {
+      "id": "adpkg-multi-growth",
+      "name": "Multi-Platform Campaign",
+      "slug": "multi-platform-campaign",
+      "tagline": "For brands scaling across Meta, TikTok & WhatsApp",
+      "description": "Coordinated ads launched manually across Facebook, Instagram, TikTok, and WhatsApp direct chat funnels.",
+      "platforms": [
+        "multi_platform",
+        "facebook",
+        "instagram",
+        "tiktok",
+        "whatsapp"
+      ],
+      "dailyManagementFeeNgn": 0,
+      "suggestedDailyAdSpendNgn": 15000,
+      "minDurationDays": 7,
+      "serviceChargeNgn": 0,
+      "discountPercent": 0,
+      "features": [
+        "Multi-channel audience coordination",
+        "Video reel & graphic creative review",
+        "Mid-campaign status updates",
+        "Detailed manual/imported report upload"
+      ],
+      "isFeatured": true,
+      "isActive": true,
+      "sortOrder": 2,
+      "createdAt": "2026-12-25T01:01:36.053Z",
+      "updatedAt": "2026-12-25T01:01:36.053Z"
+    },
+    {
+      "id": "adpkg-whatsapp-sales",
+      "name": "WhatsApp Direct Inquiry Ads",
+      "slug": "whatsapp-direct-inquiry-ads",
+      "tagline": "For merchants closing orders over chat",
+      "description": "Click-to-WhatsApp campaign setup directing local buyers straight to your business line or Mega Store listing.",
+      "platforms": [
+        "whatsapp",
+        "instagram",
+        "facebook"
+      ],
+      "dailyManagementFeeNgn": 0,
+      "suggestedDailyAdSpendNgn": 8000,
+      "minDurationDays": 5,
+      "serviceChargeNgn": 0,
+      "discountPercent": 0,
+      "features": [
+        "WhatsApp chat conversion link setup",
+        "City & state buyer targeting",
+        "Caption & call-to-action review",
+        "Inquiry & reach summary report"
+      ],
+      "isFeatured": false,
+      "isActive": true,
+      "sortOrder": 3,
+      "createdAt": "2026-12-25T01:01:36.053Z",
+      "updatedAt": "2026-12-25T01:01:36.053Z"
+    }
+  ],
+  "adBookings": [],
+  "adMedia": [],
+  "adQuotes": [],
+  "adPayments": [],
+  "adCampaigns": [],
+  "adCampaignReports": [],
+  "adNotifications": [],
+  "auditLogs": [
+    {
+      "actorId": "support@megamarket.com",
+      "actorRole": "super_admin",
+      "action": "ADMIN_LOGIN_SUCCESS",
+      "details": "Super Admin signed in.",
+      "ip": "127.0.0.1",
+      "id": "aud-1798160496173-d0uy",
+      "createdAt": "2026-12-25T01:01:36.173Z"
+    },
+    {
+      "actorId": "anonymous",
+      "actorRole": "unknown",
+      "action": "ADMIN_LOGIN_FAILED",
+      "details": "Failed Super Admin login attempt.",
+      "ip": "127.0.0.1",
+      "id": "aud-1798159679890-sr1g",
+      "createdAt": "2026-12-25T00:47:59.890Z"
+    },
+    {
+      "actorId": "support@megamarket.com",
+      "actorRole": "super_admin",
+      "action": "ADMIN_LOGIN_SUCCESS",
+      "details": "Super Admin signed in.",
+      "ip": "127.0.0.1",
+      "id": "aud-1798159679825-kc6t",
+      "createdAt": "2026-12-25T00:47:59.825Z"
+    },
+    {
+      "id": "audit-1798159647338",
+      "actorId": "support@megamarket.com",
+      "actorRole": "super_admin",
+      "action": "ADMIN_PASSWORD_RESET",
+      "details": "Super Admin password updated securely via salted scrypt hash.",
+      "createdAt": "2026-12-25T00:47:27.338Z"
+    },
+    {
+      "actorId": "anonymous",
+      "actorRole": "unknown",
+      "action": "ADMIN_LOGIN_FAILED",
+      "details": "Failed Super Admin login attempt.",
+      "ip": "127.0.0.1",
+      "id": "aud-1798159606959-m14s",
+      "createdAt": "2026-12-25T00:46:46.959Z"
+    },
+    {
+      "actorId": "anonymous",
+      "actorRole": "unknown",
+      "action": "ADMIN_LOGIN_FAILED",
+      "details": "Failed Super Admin login attempt.",
+      "ip": "127.0.0.1",
+      "id": "aud-1798159606908-szlp",
+      "createdAt": "2026-12-25T00:46:46.908Z"
+    },
+    {
+      "id": "aud-1798159589699",
+      "actorId": "owner",
+      "actorRole": "super_admin",
+      "action": "ADMIN_PASSWORD_RESET",
+      "details": "Super Admin password updated securely via salted scrypt hash.",
+      "createdAt": "2026-12-25T00:46:29.699Z"
+    },
+    {
+      "actorId": "anonymous",
+      "actorRole": "unknown",
+      "action": "ADMIN_LOGIN_FAILED",
+      "details": "Failed Super Admin login attempt.",
+      "ip": "169.254.169.126",
+      "id": "aud-1798103337047-xysu",
+      "createdAt": "2026-12-24T09:08:57.047Z"
+    },
+    {
+      "actorId": "anonymous",
+      "actorRole": "unknown",
+      "action": "ADMIN_LOGIN_FAILED",
+      "details": "Failed Super Admin login attempt.",
+      "ip": "169.254.169.126",
+      "id": "aud-1798103307838-c382",
+      "createdAt": "2026-12-24T09:08:27.838Z"
+    },
+    {
+      "actorId": "anonymous",
+      "actorRole": "unknown",
+      "action": "ADMIN_LOGIN_FAILED",
+      "details": "Failed Super Admin login attempt.",
+      "ip": "169.254.169.126",
+      "id": "aud-1798103301980-rv14",
+      "createdAt": "2026-12-24T09:08:21.980Z"
+    },
+    {
+      "id": "aud-init",
+      "actorId": "system",
+      "actorRole": "system",
+      "action": "SYSTEM_INITIALIZED",
+      "details": "Mega Store multi-vendor server state initialized.",
+      "createdAt": "2026-12-24T08:57:56.189Z"
+    }
+  ]
+}

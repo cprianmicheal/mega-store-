@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+:root {
+  --ms-primary: #142B4A;
+  --ms-secondary: #F47B20;
+  --ms-header-bg: #FFFFFF;
+  --ms-footer-bg: #142B4A;
+  --ms-bg: #F3F5F8;
+  --ms-text: #17202B;
+  --ms-button-bg: #F47B20;
+  --ms-nav-bg: #142B4A;
+  --ms-promo-bg: #FFF7ED;
+}
+
+@layer base {
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--ms-bg);
+    color: var(--ms-text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-heading {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+::selection {
+  background-color: #142B4A;
+  color: #ffffff;
+}
+
+@keyframes ms-spin-slow {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ms-toast-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-ms-spin-slow {
+  animation: ms-spin-slow 3.5s linear infinite;
+}
+
+.animate-ms-toast-enter {
+  animation: ms-toast-enter 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ms-spin-slow {
+    animation: none;
+  }
+  .animate-ms-toast-enter {
+    animation: none;
+  }
+}
+
