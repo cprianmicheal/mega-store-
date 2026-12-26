@@ -66,20 +66,38 @@ export const AdminExperienceTab: React.FC<AdminExperienceTabProps> = ({ adminTok
 
   useEffect(() => {
     if (!adminToken) return;
-    fetch('/api/admin/experience', {
-      headers: { Authorization: `Bearer ${adminToken}` },
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        if (data?.success && data.experienceSettings) {
-          setDraft(data.experienceSettings);
-          setExperienceSettings(data.experienceSettings);
+    (async () => {
+      let loadedFromSupabase = false;
+      try {
+        const { data: expRow } = await supabase
+          .from('site_experience_settings')
+          .select('settings')
+          .eq('id', 'global')
+          .maybeSingle();
+        if (expRow?.settings && Object.keys(expRow.settings).length > 0) {
+          setDraft(expRow.settings as WebsiteExperienceSettings);
+          setExperienceSettings(expRow.settings as WebsiteExperienceSettings);
+          loadedFromSupabase = true;
         }
-        if (data?.success && Array.isArray(data.websitePolicies) && data.websitePolicies.length > 0) {
-          setWebsitePolicies(data.websitePolicies);
-        }
+      } catch {
+        // Fallback to server API below
+      }
+
+      fetch('/api/admin/experience', {
+        headers: { Authorization: `Bearer ${adminToken}` },
       })
-      .catch(() => {});
+        .then((r) => r.json())
+        .then((data) => {
+          if (!loadedFromSupabase && data?.success && data.experienceSettings) {
+            setDraft(data.experienceSettings);
+            setExperienceSettings(data.experienceSettings);
+          }
+          if (data?.success && Array.isArray(data.websitePolicies) && data.websitePolicies.length > 0) {
+            setWebsitePolicies(data.websitePolicies);
+          }
+        })
+        .catch(() => {});
+    })();
   }, [adminToken, setExperienceSettings, setWebsitePolicies]);
 
   const publishExperience = async (nextState: WebsiteExperienceSettings = draft) => {
@@ -89,36 +107,46 @@ export const AdminExperienceTab: React.FC<AdminExperienceTabProps> = ({ adminTok
     }
     setSaving(true);
     try {
-      const resp = await fetch('/api/admin/experience', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`,
-        },
-        body: JSON.stringify(nextState),
-      });
-      const data = await resp.json();
-      if (!resp.ok || !data.success) {
-        addToast(data.error || 'Could not save experience settings.', 'error');
-        setSaving(false);
-        return;
+      let saved: WebsiteExperienceSettings = {
+        ...nextState,
+        updatedAt: new Date().toISOString(),
+      };
+
+      try {
+        const resp = await fetch('/api/admin/experience', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${adminToken}`,
+          },
+          body: JSON.stringify(nextState),
+        });
+        const data = await resp.json();
+        if (resp.ok && data.success && data.experienceSettings) {
+          saved = data.experienceSettings as WebsiteExperienceSettings;
+        }
+      } catch {
+        // Still publish directly to Supabase below
       }
-      const saved = data.experienceSettings as WebsiteExperienceSettings;
+
+      const { error: sbErr } = await supabase.from('site_experience_settings').upsert({
+        id: 'global',
+        settings: saved,
+        updated_at: saved.updatedAt,
+      });
+
       setDraft(saved);
       setExperienceSettings(saved);
 
-      // Sync globally to Supabase for real-time visitor updates
-      try {
-        await supabase.from('site_experience_settings').upsert({
-          id: 'global',
-          settings: saved,
-          updated_at: saved.updatedAt,
-        });
-      } catch {
-        // Non-blocking Supabase mirror
+      if (sbErr) {
+        addToast(
+          `Saved locally, but Supabase sync failed: ${sbErr.message}. Run the latest SQL script in Supabase.`,
+          'warning',
+          'Global Sync Warning'
+        );
+      } else {
+        addToast('Website Experience & hero images published globally to all devices!', 'success', 'Published Live');
       }
-
-      addToast('Website Experience settings published live!', 'success', 'Published');
     } catch {
       addToast('Unable to reach server to publish settings.', 'error');
     } finally {

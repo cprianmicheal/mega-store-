@@ -85,6 +85,8 @@ export function Layout() {
 
     const handleReconnect = () => {
       unsubscribe?.();
+      loadPublicCms();
+      loadPublicExperience();
       fetchGlobalSupabaseProducts();
       unsubscribe = initRealtimeMarketplaceSync();
     };

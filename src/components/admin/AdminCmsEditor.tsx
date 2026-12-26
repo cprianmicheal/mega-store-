@@ -17,6 +17,7 @@ import {
 import { PublicCmsConfig } from '../../types';
 import { useStore } from '../../store';
 import { ImageDropzone } from '../ImageDropzone';
+import { supabase } from '../../lib/supabase';
 
 interface AdminCmsEditorProps {
   adminToken: string;
@@ -61,6 +62,22 @@ export function AdminCmsEditor({ adminToken }: AdminCmsEditorProps) {
 
   useEffect(() => {
     const loadCmsAdmin = async () => {
+      // 1. Prefer globally published Supabase CMS so Netlify never reverts to stale ephemeral /tmp defaults
+      try {
+        const { data: remoteRow } = await supabase
+          .from('site_experience_settings')
+          .select('settings')
+          .eq('id', 'cms_global')
+          .maybeSingle();
+        if (remoteRow?.settings && Array.isArray(remoteRow.settings.banners)) {
+          setDraft(remoteRow.settings as PublicCmsConfig);
+          setCms(remoteRow.settings as PublicCmsConfig);
+          return;
+        }
+      } catch {
+        // Fallback to server API below
+      }
+
       try {
         const resp = await fetch('/api/admin/cms', {
           headers: { Authorization: `Bearer ${adminToken}` },
@@ -75,7 +92,7 @@ export function AdminCmsEditor({ adminToken }: AdminCmsEditorProps) {
       }
     };
     loadCmsAdmin();
-  }, [adminToken]);
+  }, [adminToken, setCms]);
 
   const handleSaveDraft = async () => {
     setIsSaving(true);
@@ -104,29 +121,55 @@ export function AdminCmsEditor({ adminToken }: AdminCmsEditorProps) {
   const handlePublishLive = async () => {
     setIsSaving(true);
     try {
-      const resp = await fetch('/api/admin/cms/publish', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`,
-        },
-        body: JSON.stringify({ payload: draft }),
-      });
-      const data = await resp.json();
-      if (resp.ok && data.success && data.published) {
-        setCms(data.published);
-        setDraft(data.published);
-        addToast('Storefront appearance published live! Zero code deployment required.', 'success', 'Published Live');
-        const refresh = await fetch('/api/admin/cms', {
-          headers: { Authorization: `Bearer ${adminToken}` },
+      let publishedConfig: PublicCmsConfig = {
+        ...draft,
+        publishedAt: new Date().toISOString(),
+      };
+
+      // Save to backend API when available
+      try {
+        const resp = await fetch('/api/admin/cms/publish', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${adminToken}`,
+          },
+          body: JSON.stringify({ payload: draft }),
         });
-        const refreshData = await refresh.json();
-        if (refreshData.history) setHistory(refreshData.history);
-      } else {
-        addToast(data.error || 'Failed to publish live design.', 'error');
+        const data = await resp.json();
+        if (resp.ok && data.success && data.published) {
+          publishedConfig = data.published;
+          const refresh = await fetch('/api/admin/cms', {
+            headers: { Authorization: `Bearer ${adminToken}` },
+          });
+          const refreshData = await refresh.json();
+          if (refreshData.history) setHistory(refreshData.history);
+        }
+      } catch {
+        // Continue to Supabase global publish even if ephemeral API fails
       }
-    } catch {
-      addToast('Server unreachable while publishing design.', 'error');
+
+      // Persist globally to Supabase so every device & Netlify visitor immediately receives the new hero images
+      const { error: sbErr } = await supabase.from('site_experience_settings').upsert({
+        id: 'cms_global',
+        settings: publishedConfig,
+        updated_at: new Date().toISOString(),
+      });
+
+      setCms(publishedConfig);
+      setDraft(publishedConfig);
+
+      if (sbErr) {
+        addToast(
+          `Updated locally, but Supabase global save failed: ${sbErr.message}. Run the latest SQL script in Supabase.`,
+          'warning',
+          'Global Sync Warning'
+        );
+      } else {
+        addToast('Hero banners & storefront appearance published globally to all devices!', 'success', 'Published Live');
+      }
+    } catch (err: any) {
+      addToast(err?.message || 'Unable to publish design right now.', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -147,7 +190,12 @@ export function AdminCmsEditor({ adminToken }: AdminCmsEditorProps) {
       if (resp.ok && data.success && data.published) {
         setCms(data.published);
         setDraft(data.draft || data.published);
-        addToast('Restored previous storefront design live!', 'success');
+        await supabase.from('site_experience_settings').upsert({
+          id: 'cms_global',
+          settings: data.published,
+          updated_at: new Date().toISOString(),
+        });
+        addToast('Restored previous storefront design globally!', 'success');
       } else {
         addToast(data.error || 'No previous design version found.', 'info');
       }

@@ -1283,13 +1283,28 @@ export const useStore = create<AppState>()(
       loadPublicCms: async () => {
         try {
           const resp = await fetch('/api/cms/public');
-          if (!resp.ok) return;
-          const data = await resp.json();
-          if (data?.success && data?.cms) {
-            set({ cms: data.cms });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data?.success && data?.cms) {
+              set({ cms: data.cms });
+            }
           }
         } catch {
           // Use local default if offline
+        }
+
+        // Always prefer globally published Supabase CMS across Netlify & all devices
+        try {
+          const { data: remoteRow } = await supabase
+            .from('site_experience_settings')
+            .select('settings')
+            .eq('id', 'cms_global')
+            .maybeSingle();
+          if (remoteRow?.settings && Array.isArray(remoteRow.settings.banners)) {
+            set({ cms: remoteRow.settings as PublicCmsConfig });
+          }
+        } catch {
+          // Ignore if table not initialized yet
         }
       },
 
@@ -3508,7 +3523,12 @@ export const useStore = create<AppState>()(
             { event: '*', schema: 'public', table: 'site_experience_settings' },
             (payload) => {
               const raw = payload.new as any;
-              if (raw?.settings) {
+              if (!raw?.settings) return;
+              if (raw.id === 'cms_global' && Array.isArray(raw.settings.banners)) {
+                set({ cms: raw.settings as PublicCmsConfig });
+                return;
+              }
+              if (raw.id === 'global' || !raw.id) {
                 set((prev) => ({
                   experienceSettings: { ...prev.experienceSettings, ...raw.settings },
                 }));

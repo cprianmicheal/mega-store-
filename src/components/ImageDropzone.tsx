@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { UploadCloud, Image as ImageIcon, Check, X, Sparkles, RefreshCw } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { supabase } from '../lib/supabase';
 
 interface ImageDropzoneProps {
   value?: string;
@@ -42,7 +43,7 @@ export function ImageDropzone({
     setIsDragging(false);
   };
 
-  const processFile = (file: File) => {
+  const processFile = async (file: File) => {
     setUploadError(null);
     if (!file.type.startsWith('image/')) {
       setUploadError('Please upload a valid PNG, JPG, WEBP, or GIF image.');
@@ -54,6 +55,33 @@ export function ImageDropzone({
     }
 
     setIsProcessing(true);
+
+    // 1. Upload directly to Supabase Storage (`marketplace-media`) so the URL works permanently on Netlify & all devices
+    try {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const storagePath = `uploads/${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${ext}`;
+      const { error: uploadErr } = await supabase.storage
+        .from('marketplace-media')
+        .upload(storagePath, file, {
+          cacheControl: '31536000',
+          upsert: false,
+          contentType: file.type,
+        });
+      if (!uploadErr) {
+        const { data: pubData } = supabase.storage.from('marketplace-media').getPublicUrl(storagePath);
+        if (pubData?.publicUrl) {
+          onChange(pubData.publicUrl);
+          setIsProcessing(false);
+          return;
+        }
+      } else {
+        console.warn('[ImageDropzone] Supabase Storage upload failed, falling back:', uploadErr.message);
+      }
+    } catch (err) {
+      console.warn('[ImageDropzone] Supabase Storage exception, falling back:', err);
+    }
+
+    // 2. Fallback to data URL (self-contained in Supabase JSONB on Netlify) rather than ephemeral /tmp /uploads paths
     const reader = new FileReader();
     reader.onload = async (event) => {
       const result = event.target?.result as string;
@@ -62,17 +90,24 @@ export function ImageDropzone({
         return;
       }
       try {
-        const resp = await fetch('/api/uploads', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mimeType: file.type, dataBase64: result }),
-        });
-        const data = await resp.json();
-        if (resp.ok && data.success && data.url) {
-          onChange(data.url);
-        } else {
-          onChange(result);
+        const isLocalhost =
+          typeof window !== 'undefined' &&
+          (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+        if (isLocalhost) {
+          const resp = await fetch('/api/uploads', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mimeType: file.type, dataBase64: result }),
+          });
+          const data = await resp.json();
+          if (resp.ok && data.success && data.url) {
+            onChange(data.url);
+            return;
+          }
         }
+        // On Netlify / cloud hosting, use the inline data URL so it survives serverless cold starts
+        onChange(result);
+        setUploadError('Stored as embedded image (check Supabase Storage bucket policy "Upload marketplace-media" for fastest CDN loading).');
       } catch {
         onChange(result);
       } finally {
