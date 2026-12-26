@@ -9,7 +9,6 @@ import {
   AlertCircle, 
   Key, 
   Copy, 
-  ExternalLink, 
   X, 
   Cpu, 
   Zap, 
@@ -20,7 +19,6 @@ import {
 } from 'lucide-react';
 import { useStore } from '../store';
 import { getCurrentSupabaseConfig } from '../lib/supabase';
-import { Link } from 'react-router-dom';
 
 interface GlobalSecurityTrustModalProps {
   isOpen: boolean;
@@ -274,17 +272,6 @@ export function GlobalSecurityTrustModal({
                     <span><strong>Zero Data Drift:</strong> Orders placed in Nigeria, diaspora, or on Netlify preserve identical official settlement records.</span>
                   </li>
                 </ul>
-
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                  <Link
-                    to="/supabase-setup"
-                    onClick={onClose}
-                    className="text-blue-600 hover:text-blue-700 font-bold text-xs inline-flex items-center space-x-1"
-                  >
-                    <span>Configure Custom Supabase Keys / SQL Schema</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </Link>
-                </div>
               </div>
             </div>
           )}

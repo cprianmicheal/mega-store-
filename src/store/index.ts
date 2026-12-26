@@ -57,28 +57,30 @@ import {
   INITIAL_SECURITY_LOGS,
 } from '../lib/security';
 import {
-  MOCK_PRODUCTS,
-  MOCK_STORES,
-  MOCK_SERVICES,
-  MOCK_ORDERS,
-  MOCK_WALLET_TRANSACTIONS,
-  MOCK_USERS_LIST,
   MOCK_PLATFORM_SETTINGS,
-  MOCK_REWARD_ACTIVITIES,
-  MOCK_PHONE_DROP_ALERTS,
   DEFAULT_TEAM_MEMBERS,
-  MOCK_TICKER_NEWS,
-  MOCK_TEAM_APPLICATIONS,
   MOCK_CATEGORIES,
-  MOCK_REVIEWS,
-  MOCK_DISPUTES,
   DEFAULT_PUBLIC_CMS,
-  MOCK_LOGISTICS_PROVIDERS,
-  MOCK_DISPATCH_RIDERS,
-  MOCK_LOGISTICS_BOOKINGS,
-  MOCK_LOGISTICS_REVIEWS,
-  MOCK_JOB_LISTINGS,
 } from '../services/mockData';
+
+const EMPTY_GUEST_USER: Profile = {
+  id: 'guest',
+  full_name: '',
+  email: '',
+  role: 'customer',
+  phone: '',
+  wallet_balance: 0,
+  referral_code: '',
+  referral_count: 0,
+  referral_earnings: 0,
+  sales_earnings: 0,
+  cashback_earnings: 0,
+  claimed_rewards: 0,
+  daily_streak: 0,
+  avatar_url: '',
+  delivery_address: '',
+  created_at: new Date().toISOString(),
+};
 
 export function slugifyStoreName(name: string): string {
   return name
@@ -993,8 +995,8 @@ export const useStore = create<AppState>()(
         })),
 
       // User Profiles & Auth
-      user: MOCK_USERS_LIST[0],
-      registeredUsers: MOCK_USERS_LIST,
+      user: EMPTY_GUEST_USER,
+      registeredUsers: [],
       isAuthenticated: false,
 
       setUser: (user) => set({ user }),
@@ -1105,7 +1107,7 @@ export const useStore = create<AppState>()(
       },
 
       // Multi-vendor Stores & Free Registration + ₦500/month Subscriptions (No Free Trial)
-      stores: MOCK_STORES,
+      stores: [],
       registerSellerStore: (data) => {
         const state = get();
         const monthlyFee = state.platformSettings.subscription_price_ngn || 500;
@@ -1299,7 +1301,7 @@ export const useStore = create<AppState>()(
         })),
 
       // Rewards
-      rewardActivities: MOCK_REWARD_ACTIVITIES,
+      rewardActivities: [],
       claimReward: (rewardId) => {
         const activity = get().rewardActivities.find((r) => r.id === rewardId);
         if (!activity || activity.status !== 'available') {
@@ -1434,13 +1436,13 @@ export const useStore = create<AppState>()(
       },
 
       // Security & Global Sync
-      securityLogs: INITIAL_SECURITY_LOGS,
+      securityLogs: [],
       is2FAEnabled: true,
       globalSyncStatus: {
         isConnected: true,
-        latencyMs: 78,
-        lastSyncedAt: new Date().toLocaleTimeString(),
-        syncedCount: MOCK_PRODUCTS.length,
+        latencyMs: 0,
+        lastSyncedAt: 'Not synced yet',
+        syncedCount: 0,
         isSyncing: false,
         error: null,
       },
@@ -1459,7 +1461,7 @@ export const useStore = create<AppState>()(
         }),
 
       // Products, Categories, Reviews, Comparison & Recently Viewed
-      products: MOCK_PRODUCTS,
+      products: [],
       deletedProductIds: [],
       categories: MOCK_CATEGORIES,
       addCategory: (cat) =>
@@ -1475,7 +1477,7 @@ export const useStore = create<AppState>()(
           categories: state.categories.filter((c) => c.id !== id),
         })),
 
-      reviews: MOCK_REVIEWS,
+      reviews: [],
       addProductReview: (review) =>
         set((state) => {
           const newReview: ProductReview = {
@@ -1518,7 +1520,7 @@ export const useStore = create<AppState>()(
         }),
       clearCompare: () => set({ compareProductIds: [] }),
 
-      services: MOCK_SERVICES,
+      services: [],
 
       fetchGlobalSupabaseProducts: async () => {
         try {
@@ -1866,7 +1868,7 @@ export const useStore = create<AppState>()(
       deleteService: (id) => set((state) => ({ services: state.services.filter((s) => s.id !== id) })),
 
       // Wishlist
-      wishlist: [MOCK_PRODUCTS[0], MOCK_PRODUCTS[2]],
+      wishlist: [],
       toggleWishlist: (product) =>
         set((state) => {
           const exists = state.wishlist.some((item) => item.id === product.id);
@@ -1934,8 +1936,8 @@ export const useStore = create<AppState>()(
       removePromoCode: () => set({ promoCode: null, discountPercentage: 0 }),
 
       // Orders & Automatic Multi-Seller Order Splitting
-      orders: MOCK_ORDERS,
-      disputes: MOCK_DISPUTES,
+      orders: [],
+      disputes: [],
       updateDisputeStatus: (id, status) =>
         set((state) => ({
           disputes: state.disputes.map((d) => (d.id === id ? { ...d, status } : d)),
@@ -2390,8 +2392,8 @@ export const useStore = create<AppState>()(
       },
 
       // Wallet
-      walletBalance: 75000,
-      walletTransactions: MOCK_WALLET_TRANSACTIONS,
+      walletBalance: 0,
+      walletTransactions: [],
       topUpWallet: (amount, ref) =>
         set((state) => {
           const newBalance = state.walletBalance + amount;
@@ -2523,7 +2525,7 @@ export const useStore = create<AppState>()(
         }),
 
       // Platform Admin Revenue
-      adminRevenueNgn: 1500,
+      adminRevenueNgn: 0,
       recordAdminFee: (amount, _reason) =>
         set((state) => ({
           adminRevenueNgn: state.adminRevenueNgn + amount,
@@ -2594,7 +2596,7 @@ export const useStore = create<AppState>()(
           jobInquiries: [{ ...inquiry, id: `jinq-${Date.now()}`, created_at: new Date().toISOString() }, ...state.jobInquiries],
         })),
 
-      tickerNews: MOCK_TICKER_NEWS,
+      tickerNews: [],
       addTickerNews: (item) =>
         set((state) => ({
           tickerNews: [{ ...item, id: `ticker-${Date.now()}`, created_at: new Date().toISOString() }, ...state.tickerNews],
@@ -2604,7 +2606,7 @@ export const useStore = create<AppState>()(
           tickerNews: state.tickerNews.filter((t) => t.id !== id),
         })),
 
-      teamApplications: MOCK_TEAM_APPLICATIONS,
+      teamApplications: [],
       submitTeamApplication: (app) => {
         const acceptedCount = get().teamApplications.filter((a) => a.status === 'accepted').length;
         if (acceptedCount >= 7) {
@@ -2634,7 +2636,7 @@ export const useStore = create<AppState>()(
       },
 
       phoneNotificationPermission: 'prompt',
-      phoneDropAlerts: MOCK_PHONE_DROP_ALERTS,
+      phoneDropAlerts: [],
       setPhoneNotificationPermission: (status) => set({ phoneNotificationPermission: status }),
       broadcastPhoneDropAlert: (alertData) =>
         set((state) => ({
@@ -2692,59 +2694,10 @@ export const useStore = create<AppState>()(
           notifications: state.notifications.map((n) => ({ ...n, isRead: true })),
         })),
 
-      conversations: [
-        {
-          id: 'conv-demo-1',
-          customer_id: 'usr-cust-1',
-          customer_name: 'Chinedu Okafor',
-          customer_phone: '+234 803 555 0142',
-          customer_email: 'chinedu@example.com',
-          order_id: MOCK_ORDERS[0]?.id,
-          order_number: MOCK_ORDERS[0]?.order_number || 'MGS-2026-100001',
-          last_message: 'Your order is confirmed and ready for dispatch.',
-          last_message_at: new Date(Date.now() - 3600_000).toISOString(),
-          unread_admin_count: 1,
-          unread_customer_count: 0,
-          status: 'open',
-          created_at: new Date(Date.now() - 7200_000).toISOString(),
-        },
-      ],
-      conversationMessages: [
-        {
-          id: 'msg-demo-1',
-          conversation_id: 'conv-demo-1',
-          sender_role: 'customer',
-          sender_name: 'Chinedu Okafor',
-          body: 'Hello, I placed an order and selected Pay on Delivery. When will my package arrive?',
-          delivery_status: 'read',
-          created_at: new Date(Date.now() - 5400_000).toISOString(),
-        },
-        {
-          id: 'msg-demo-2',
-          conversation_id: 'conv-demo-1',
-          sender_role: 'admin',
-          sender_name: 'Mega Store Support',
-          body: 'Your order has been received and confirmed. Our dispatch partner will reach out shortly.',
-          template_type: 'order_received',
-          delivery_status: 'read',
-          created_at: new Date(Date.now() - 3600_000).toISOString(),
-        },
-      ],
+      conversations: [],
+      conversationMessages: [],
       orderStatusHistory: [],
-      marketplaceCommissions: MOCK_ORDERS.map((o) => ({
-        id: `comm-init-${o.id}`,
-        order_id: o.id,
-        order_number: o.order_number,
-        seller_id: o.sub_orders?.[0]?.seller_id || 'usr-sel-1',
-        store_name: o.sub_orders?.[0]?.store_name || 'Prime Tech Hub',
-        original_price_total: o.subtotal || o.total_amount,
-        seller_agreed_total: Math.round((o.subtotal || o.total_amount) * 0.92),
-        customer_selling_total: o.subtotal || o.total_amount,
-        customer_discount_total: o.discount_amount || 0,
-        admin_earnings_ngn: o.platform_fee || Math.round((o.subtotal || o.total_amount) * 0.08),
-        status: o.payment_status === 'paid' ? 'earned' : 'pending',
-        created_at: o.created_at,
-      })),
+      marketplaceCommissions: [],
       paymentConfirmations: [],
 
       initRealtimeMarketplaceSync: () => {
@@ -3305,7 +3258,7 @@ export const useStore = create<AppState>()(
         return null;
       },
 
-      jobListings: MOCK_JOB_LISTINGS,
+      jobListings: [],
 
       logisticsCategoriesEnabled: {
         'Motorcycle dispatch riders': true,
@@ -3326,10 +3279,10 @@ export const useStore = create<AppState>()(
           logisticsCategoriesEnabled: { ...state.logisticsCategoriesEnabled, [category]: enabled },
         })),
 
-      logisticsProviders: MOCK_LOGISTICS_PROVIDERS,
-      dispatchRiders: MOCK_DISPATCH_RIDERS,
-      logisticsBookings: MOCK_LOGISTICS_BOOKINGS,
-      logisticsReviews: MOCK_LOGISTICS_REVIEWS,
+      logisticsProviders: [],
+      dispatchRiders: [],
+      logisticsBookings: [],
+      logisticsReviews: [],
       logisticsReports: [],
 
       registerLogisticsProvider: (data) => {
@@ -4461,39 +4414,45 @@ export const useStore = create<AppState>()(
       factoryResetApp: () => {
         try {
           localStorage.removeItem('mega-store-marketplace-v4');
+          localStorage.removeItem('mega-store-marketplace-v5');
         } catch {
           // Ignore
         }
         set({
           cms: DEFAULT_PUBLIC_CMS,
           currency: 'NGN',
-          user: MOCK_USERS_LIST[0],
-          registeredUsers: MOCK_USERS_LIST,
+          user: EMPTY_GUEST_USER,
+          registeredUsers: [],
           isAuthenticated: false,
           cart: [],
           wishlist: [],
-          products: MOCK_PRODUCTS,
+          products: [],
           deletedProductIds: [],
-          stores: MOCK_STORES,
+          stores: [],
           categories: MOCK_CATEGORIES,
-          reviews: MOCK_REVIEWS,
-          orders: MOCK_ORDERS,
-          disputes: MOCK_DISPUTES,
+          reviews: [],
+          services: [],
+          orders: [],
+          disputes: [],
           recentlyViewedIds: [],
           compareProductIds: [],
-          walletBalance: 75000,
-          walletTransactions: MOCK_WALLET_TRANSACTIONS,
+          walletBalance: 0,
+          walletTransactions: [],
+          rewardActivities: [],
+          phoneDropAlerts: [],
+          adminRevenueNgn: 0,
           isAdminAuthenticated: false,
           adminToken: null,
           staffToken: null,
           activeStaffRole: null,
           platformSettings: MOCK_PLATFORM_SETTINGS,
-          tickerNews: MOCK_TICKER_NEWS,
-          teamApplications: MOCK_TEAM_APPLICATIONS,
-          logisticsProviders: MOCK_LOGISTICS_PROVIDERS,
-          dispatchRiders: MOCK_DISPATCH_RIDERS,
-          logisticsBookings: MOCK_LOGISTICS_BOOKINGS,
-          logisticsReviews: MOCK_LOGISTICS_REVIEWS,
+          tickerNews: [],
+          teamApplications: [],
+          jobListings: [],
+          logisticsProviders: [],
+          dispatchRiders: [],
+          logisticsBookings: [],
+          logisticsReviews: [],
           logisticsReports: [],
           notifications: [],
           conversations: [],
@@ -4501,12 +4460,13 @@ export const useStore = create<AppState>()(
           orderStatusHistory: [],
           marketplaceCommissions: [],
           paymentConfirmations: [],
+          securityLogs: [],
         });
-        get().addToast('Marketplace data reset to clean factory defaults.', 'success', 'Reset Complete');
+        get().addToast('All storefront demo content cleared. Ready for fresh data.', 'success', 'Fresh Store Ready');
       },
     }),
     {
-      name: 'mega-store-marketplace-v4',
+      name: 'mega-store-marketplace-v5',
       // Security: Never persist adminToken, staffToken, isAdminAuthenticated, or activeStaffRole to localStorage
       partialize: (state) => ({
         cms: state.cms,

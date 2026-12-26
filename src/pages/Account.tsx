@@ -1033,7 +1033,7 @@ export default function Account() {
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex items-center justify-start pt-2">
             <button
               type="submit"
               className="px-5 py-2.5 rounded-xl bg-[#142B4A] text-white font-bold inline-flex items-center gap-2 cursor-pointer"
@@ -1041,10 +1041,6 @@ export default function Account() {
               <Save className="w-4 h-4" />
               <span>Save Profile</span>
             </button>
-            <Link to="/admin/super" className="text-[11px] font-semibold text-slate-400 hover:text-[#142B4A] inline-flex items-center gap-1">
-              <Shield className="w-3.5 h-3.5" />
-              <span>Admin Portal</span>
-            </Link>
           </div>
         </form>
       )}

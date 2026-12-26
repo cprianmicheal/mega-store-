@@ -69,13 +69,15 @@ function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
 function requireSameOrigin(req: Request, res: Response, next: NextFunction) {
   const origin = req.headers.origin;
   const referer = req.headers.referer;
-  const host = req.headers.host;
-  if (!host) return next();
+  const forwardedHost = (req.headers['x-forwarded-host'] as string | undefined)?.split(',')[0]?.trim().toLowerCase();
+  const host = req.headers.host?.toLowerCase();
+  if (!host && !forwardedHost) return next();
+  const allowedHosts = new Set([host, forwardedHost].filter(Boolean) as string[]);
   const checkHeader = (hdr: string | undefined) => {
     if (!hdr) return true;
     try {
       const parsed = new URL(hdr);
-      return parsed.host === host;
+      return allowedHosts.has(parsed.host.toLowerCase());
     } catch {
       return false;
     }
@@ -221,7 +223,13 @@ export function createApp() {
   );
 
   // Serve generated/uploaded media safely
-  const uploadDir = process.env.VERCEL ? '/tmp/megastore-uploads' : path.join(process.cwd(), 'public', 'uploads');
+  const isServerless = Boolean(
+    process.env.VERCEL ||
+    process.env.NETLIFY ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.LAMBDA_TASK_ROOT
+  );
+  const uploadDir = isServerless ? '/tmp/megastore-uploads' : path.join(process.cwd(), 'public', 'uploads');
   try {
     if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
   } catch {

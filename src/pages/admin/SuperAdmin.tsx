@@ -47,10 +47,12 @@ import { AdminEarningsTab } from '../../components/admin/AdminEarningsTab';
 import { AdminExperienceTab } from '../../components/admin/AdminExperienceTab';
 import { AdminCybersecurityTab } from '../../components/admin/AdminCybersecurityTab';
 import { AdminAdsCampaignManager } from '../../components/admin/AdminAdsCampaignManager';
-import { RECOMMENDED_SUPABASE_SQL } from '../../components/SupabaseConnectModal';
+import SupabaseSetup from '../SupabaseSetup';
+import completeSchemaSql from '../../../supabase-complete-schema.sql?raw';
 
 type AdminTab =
   | 'overview'
+  | 'supabase'
   | 'sellers'
   | 'products'
   | 'orders'
@@ -472,6 +474,7 @@ export default function SuperAdminPanel() {
 
   const navItems: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'supabase', label: 'Supabase Setup', icon: Database },
     { id: 'orders', label: 'Orders & Disputes', icon: ShoppingCart, badge: metrics.unpaidPodOrdersCount },
     { id: 'messages', label: 'Customer Messaging', icon: MessageSquare, badge: metrics.adminUnreadMessages },
     { id: 'earnings', label: 'Commissions & Earnings', icon: TrendingUp },
@@ -1761,25 +1764,34 @@ export default function SuperAdminPanel() {
             {/* Security Audit Logs & Supabase Upgrade SQL */}
             <div className="space-y-6">
               <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-extrabold text-[#17202B] flex items-center gap-2">
                     <Database className="w-4 h-4 text-emerald-600" />
-                    <span>Non-Destructive Supabase SQL Schema (Fixes 2BP01)</span>
+                    <span>Complete Supabase Setup &amp; Full SQL (55 Tables)</span>
                   </h3>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(RECOMMENDED_SUPABASE_SQL);
-                      addToast('Safe additive SQL migration copied!', 'success');
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold flex items-center gap-1 cursor-pointer"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copy SQL</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      to="/supabase-setup"
+                      className="px-3 py-1.5 rounded-lg bg-[#142B4A] text-white font-bold flex items-center gap-1 hover:bg-[#1E3B63] transition-colors"
+                    >
+                      <Database className="w-3.5 h-3.5" />
+                      <span>Open Paste &amp; Apply Setup</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(completeSchemaSql);
+                        addToast('Complete 55-table SQL script copied!', 'success');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copy Full SQL</span>
+                    </button>
+                  </div>
                 </div>
                 <p className="text-slate-500">
-                  Additive migration using <code className="font-mono">CREATE TABLE IF NOT EXISTS</code> and <code className="font-mono">ALTER TABLE ... ADD COLUMN IF NOT EXISTS</code> so existing products and reviews constraints stay intact.
+                  Use the visual Paste &amp; Apply setup screen to input your Supabase Project URL and Anon Key, or copy the full 55-table non-destructive SQL script for your Supabase SQL Editor.
                 </p>
               </div>
 
@@ -1803,6 +1815,12 @@ export default function SuperAdminPanel() {
                 </div>
               </div>
             </div>
+          </div>
+        )}
+
+        {activeTab === 'supabase' && (
+          <div className="-my-6 -mx-2 sm:-mx-4">
+            <SupabaseSetup />
           </div>
         )}
       </main>

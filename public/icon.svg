@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Mega Store">
+  <rect width="512" height="512" rx="112" fill="#142B4A"/>
+  <path d="M168 186c0-48.6 39.4-88 88-88s88 39.4 88 88" fill="none" stroke="#F47B20" stroke-width="28" stroke-linecap="round"/>
+  <path d="M116 186h280l-22 214a32 32 0 0 1-31.8 28.8H169.8A32 32 0 0 1 138 400L116 186z" fill="#FFFFFF"/>
+  <text x="256" y="346" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="118" fill="#142B4A">M</text>
+  <circle cx="378" cy="148" r="24" fill="#F47B20"/>
+</svg>

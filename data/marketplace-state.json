@@ -98,48 +98,7 @@
     }
   ],
   "transactions": [],
-  "subscriptions": [
-    {
-      "id": "sub-st-1",
-      "sellerId": "usr-sel-1",
-      "storeId": "st-1",
-      "storeName": "TechNova Gadgets NG",
-      "sellerName": "TechNova Retail Ltd",
-      "sellerEmail": "seller@technova.ng",
-      "sellerWhatsapp": "08023456789",
-      "monthlyFeeNgn": 500,
-      "status": "active",
-      "autoRenew": true,
-      "trialEndsAt": "2026-12-04T08:57:56.189Z",
-      "expiresAt": "2027-01-15T08:57:56.189Z",
-      "lastPaidAt": "2026-12-16T08:57:56.189Z",
-      "paymentHistory": [
-        {
-          "id": "spay-1",
-          "reference": "SUB-PSK-904811",
-          "amountNgn": 500,
-          "gateway": "paystack",
-          "status": "paid",
-          "paidAt": "2026-12-16T08:57:56.189Z"
-        }
-      ]
-    },
-    {
-      "id": "sub-st-2",
-      "sellerId": "usr-sel-2",
-      "storeId": "st-2",
-      "storeName": "Luxe Apparel Lagos",
-      "sellerName": "Luxe Studio",
-      "sellerEmail": "hello@luxeapparel.ng",
-      "sellerWhatsapp": "08034567890",
-      "monthlyFeeNgn": 500,
-      "status": "pending",
-      "autoRenew": false,
-      "trialEndsAt": "2026-12-27T08:57:56.189Z",
-      "expiresAt": "",
-      "paymentHistory": []
-    }
-  ],
+  "subscriptions": [],
   "cmsPublished": {
     "themeName": "Mega Store Classic",
     "colors": {
@@ -806,61 +765,7 @@
     }
   ],
   "notificationLogs": [],
-  "logisticsTrackings": [
-    {
-      "trackingNumber": "MGS-TRK-TEST01",
-      "bookingReference": "LGS-BK-TEST01",
-      "providerName": "SwiftNaija Express",
-      "status": "Picked Up",
-      "pickupState": "Kogi",
-      "pickupLga": "Ankpa",
-      "deliveryState": "FCT Abuja",
-      "deliveryLga": "AMAC",
-      "podConfirmed": false,
-      "events": [],
-      "updatedAt": "2026-12-24T09:16:26.811Z"
-    },
-    {
-      "trackingNumber": "MGS-TRK-882410",
-      "bookingReference": "LGS-BK-100421",
-      "providerName": "SwiftNaija Express Logistics",
-      "status": "In Transit",
-      "pickupState": "Lagos",
-      "pickupLga": "Ikeja",
-      "deliveryState": "FCT Abuja",
-      "deliveryLga": "Municipal Area Council (AMAC)",
-      "riderName": "Ibrahim Musa",
-      "estimatedDelivery": "Next business day",
-      "podConfirmed": false,
-      "events": [
-        {
-          "status": "In Transit",
-          "location": "Lokoja Interstate Transit Hub, Kogi",
-          "note": "Parcel scanned and cleared interstate express corridor.",
-          "timestamp": "2026-12-24T07:16:26.766Z"
-        },
-        {
-          "status": "Picked Up",
-          "location": "Ikeja Dispatch Hub, Lagos",
-          "note": "Package collected from merchant hub in sealed parcel.",
-          "timestamp": "2026-12-23T23:16:26.766Z"
-        },
-        {
-          "status": "Rider Assigned",
-          "location": "Ikeja, Lagos",
-          "note": "Assigned verified dispatch rider Ibrahim Musa.",
-          "timestamp": "2026-12-23T21:16:26.766Z"
-        },
-        {
-          "status": "Booking Requested",
-          "location": "Ikeja, Lagos",
-          "note": "Logistics booking requested on Mega Store.",
-          "timestamp": "2026-12-23T19:16:26.766Z"
-        }
-      ],
-      "updatedAt": "2026-12-24T07:16:26.766Z"
-    }
-  ],
+  "logisticsTrackings": [],
   "adPricing": {
     "id": "default",
     "currency": "NGN",
@@ -987,95 +892,16 @@
       "action": "ADMIN_LOGIN_SUCCESS",
       "details": "Super Admin signed in.",
       "ip": "127.0.0.1",
-      "id": "aud-1798160496173-d0uy",
-      "createdAt": "2026-12-25T01:01:36.173Z"
+      "id": "aud-1798280823653-zuhp",
+      "createdAt": "2026-12-26T10:27:03.653Z"
     },
     {
-      "actorId": "anonymous",
-      "actorRole": "unknown",
-      "action": "ADMIN_LOGIN_FAILED",
-      "details": "Failed Super Admin login attempt.",
-      "ip": "127.0.0.1",
-      "id": "aud-1798159679890-sr1g",
-      "createdAt": "2026-12-25T00:47:59.890Z"
-    },
-    {
-      "actorId": "support@megamarket.com",
-      "actorRole": "super_admin",
-      "action": "ADMIN_LOGIN_SUCCESS",
-      "details": "Super Admin signed in.",
-      "ip": "127.0.0.1",
-      "id": "aud-1798159679825-kc6t",
-      "createdAt": "2026-12-25T00:47:59.825Z"
-    },
-    {
-      "id": "audit-1798159647338",
-      "actorId": "support@megamarket.com",
-      "actorRole": "super_admin",
-      "action": "ADMIN_PASSWORD_RESET",
-      "details": "Super Admin password updated securely via salted scrypt hash.",
-      "createdAt": "2026-12-25T00:47:27.338Z"
-    },
-    {
-      "actorId": "anonymous",
-      "actorRole": "unknown",
-      "action": "ADMIN_LOGIN_FAILED",
-      "details": "Failed Super Admin login attempt.",
-      "ip": "127.0.0.1",
-      "id": "aud-1798159606959-m14s",
-      "createdAt": "2026-12-25T00:46:46.959Z"
-    },
-    {
-      "actorId": "anonymous",
-      "actorRole": "unknown",
-      "action": "ADMIN_LOGIN_FAILED",
-      "details": "Failed Super Admin login attempt.",
-      "ip": "127.0.0.1",
-      "id": "aud-1798159606908-szlp",
-      "createdAt": "2026-12-25T00:46:46.908Z"
-    },
-    {
-      "id": "aud-1798159589699",
-      "actorId": "owner",
-      "actorRole": "super_admin",
-      "action": "ADMIN_PASSWORD_RESET",
-      "details": "Super Admin password updated securely via salted scrypt hash.",
-      "createdAt": "2026-12-25T00:46:29.699Z"
-    },
-    {
-      "actorId": "anonymous",
-      "actorRole": "unknown",
-      "action": "ADMIN_LOGIN_FAILED",
-      "details": "Failed Super Admin login attempt.",
-      "ip": "169.254.169.126",
-      "id": "aud-1798103337047-xysu",
-      "createdAt": "2026-12-24T09:08:57.047Z"
-    },
-    {
-      "actorId": "anonymous",
-      "actorRole": "unknown",
-      "action": "ADMIN_LOGIN_FAILED",
-      "details": "Failed Super Admin login attempt.",
-      "ip": "169.254.169.126",
-      "id": "aud-1798103307838-c382",
-      "createdAt": "2026-12-24T09:08:27.838Z"
-    },
-    {
-      "actorId": "anonymous",
-      "actorRole": "unknown",
-      "action": "ADMIN_LOGIN_FAILED",
-      "details": "Failed Super Admin login attempt.",
-      "ip": "169.254.169.126",
-      "id": "aud-1798103301980-rv14",
-      "createdAt": "2026-12-24T09:08:21.980Z"
-    },
-    {
-      "id": "aud-init",
+      "id": "aud-fresh-1798278432925",
       "actorId": "system",
       "actorRole": "system",
-      "action": "SYSTEM_INITIALIZED",
-      "details": "Mega Store multi-vendor server state initialized.",
-      "createdAt": "2026-12-24T08:57:56.189Z"
+      "action": "STORE_CLEARED_FRESH",
+      "details": "All demo marketplace records cleared. Store ready for real data.",
+      "createdAt": "2026-12-26T09:47:12.925Z"
     }
   ]
 }

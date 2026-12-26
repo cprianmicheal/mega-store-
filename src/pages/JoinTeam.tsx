@@ -107,7 +107,7 @@ export default function JoinTeam() {
           <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
             01
           </div>
-          <h3 className="font-black text-sm text-slate-900">Chief Bookkeeper (/@admin)</h3>
+          <h3 className="font-black text-sm text-slate-900">Chief Bookkeeper</h3>
           <p className="text-xs text-slate-500">
             Audit seller ledgers, inventory transactions, reconcile platform records, and generate financial reports.
           </p>
@@ -117,7 +117,7 @@ export default function JoinTeam() {
           <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
             02
           </div>
-          <h3 className="font-black text-sm text-slate-900">Payment Checker (/$admin)</h3>
+          <h3 className="font-black text-sm text-slate-900">Payment Checker</h3>
           <p className="text-xs text-slate-500">
             Verify customer bank transfers, approve seller payout deductions (₦50 fee tracking), and monitor wallet deposits.
           </p>
@@ -127,7 +127,7 @@ export default function JoinTeam() {
           <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
             03
           </div>
-          <h3 className="font-black text-sm text-slate-900">Ad & Broadcast Manager (/%admin)</h3>
+          <h3 className="font-black text-sm text-slate-900">Ad & Broadcast Manager</h3>
           <p className="text-xs text-slate-500">
             Operate the Video Lab ad studio, automate scheduled client commercial posts, and maintain flowing ticker news.
           </p>
@@ -225,9 +225,9 @@ export default function JoinTeam() {
                   onChange={(e) => setDesiredRole(e.target.value as any)}
                   className="w-full p-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none font-bold"
                 >
-                  <option value="bookkeeper">Chief Bookkeeper (/@admin)</option>
-                  <option value="money_checker">Payment / Money Checker (/$admin)</option>
-                  <option value="ad_manager">Ad & Broadcast Manager (/%admin)</option>
+                  <option value="bookkeeper">Chief Bookkeeper</option>
+                  <option value="money_checker">Payment / Money Checker</option>
+                  <option value="ad_manager">Ad & Broadcast Manager</option>
                   <option value="customer_support">Customer Concierge & WhatsApp Messenger</option>
                   <option value="sales_agent">Field Sales & Merchant Onboarding Agent</option>
                 </select>

@@ -23,6 +23,8 @@ import { Footer } from './Footer';
 import { MobileBottomNav } from './MobileBottomNav';
 import { RotatingLoader } from './RotatingLoader';
 import { LiveOrderNotifications } from './LiveOrderNotifications';
+import { AppInstallPrompt, PWAInstallButton } from './AppInstallPrompt';
+import { OfflineIndicator } from './OfflineIndicator';
 
 const DEFAULT_LOGO_URL = 'https://i.ibb.co/zVdrDn6n/Mega-Store-Shopping-Logo.png';
 
@@ -112,10 +114,10 @@ export function Layout() {
     }
   }, [cms]);
 
-  // Support /#admin route cleanly
+  // Direct private /#admin route support (no public storefront buttons or links)
   useEffect(() => {
     const checkHashRoute = () => {
-      if (window.location.hash === '#admin' || window.location.hash.startsWith('#admin')) {
+      if (window.location.hash === '#admin' || window.location.hash.startsWith('#admin/')) {
         navigate('/admin/super');
       }
     };
@@ -385,6 +387,8 @@ export function Layout() {
                   <span>{currentCurrency.code}</span>
                 </button>
 
+                <PWAInstallButton />
+
                 <Link
                   to="/explore?compare=true"
                   className="hidden lg:flex items-center gap-1 px-2.5 py-2 rounded-lg hover:bg-slate-100 text-xs font-semibold text-slate-700 relative"
@@ -533,6 +537,8 @@ export function Layout() {
       {!isDedicatedAdminRoute && <Footer />}
       {!isDedicatedAdminRoute && <MobileBottomNav />}
       {!isDedicatedAdminRoute && <LiveOrderNotifications />}
+      {!isDedicatedAdminRoute && <AppInstallPrompt />}
+      <OfflineIndicator />
       <RotatingLoader />
 
       {/* Utility Modals */}

@@ -42,9 +42,13 @@ export function getSavedCredentials(): { url: string; anonKey: string } {
     console.debug('Direct credentials parse error', e);
   }
 
-  // 2. Zustand persisted platformSettings in localStorage (v3 or v2)
+  // 2. Zustand persisted platformSettings in localStorage (v5 or legacy)
   try {
-    const rawStore = localStorage.getItem('mega-marketplace-storage-v3') || localStorage.getItem('mega-marketplace-storage-v2');
+    const rawStore =
+      localStorage.getItem('mega-store-marketplace-v5') ||
+      localStorage.getItem('mega-store-marketplace-v4') ||
+      localStorage.getItem('mega-marketplace-storage-v3') ||
+      localStorage.getItem('mega-marketplace-storage-v2');
     if (rawStore) {
       const parsed = JSON.parse(rawStore);
       const settings = parsed.state?.platformSettings;
@@ -161,31 +165,48 @@ export async function testSupabaseConnection(url: string, anonKey: string): Prom
     const isDbOk = dbResult.status === 'fulfilled' && !dbResult.value.error;
 
     if (isHealthOk || isDbOk) {
+      const tableNote = isDbOk
+        ? 'Tables verified.'
+        : 'Project reachable — run supabase-complete-schema.sql if tables are missing.';
       return {
         success: true,
         latencyMs,
-        message: `Successfully connected to Supabase (${projectRef})! Latency: ${latencyMs}ms. Global cloud active.`,
-        projectRef
+        message: `Connected to Supabase (${projectRef}) in ${latencyMs}ms. ${tableNote}`,
+        projectRef,
       };
     }
 
     if (dbResult.status === 'fulfilled' && dbResult.value.error) {
       const err = dbResult.value.error;
-      if (err.message && (err.message.includes('JWT') || err.message.includes('key'))) {
-        return {
-          success: false,
-          latencyMs,
-          message: `API Key rejected by Supabase (${projectRef}): ${err.message}`,
-          projectRef
-        };
-      }
+      return {
+        success: false,
+        latencyMs,
+        message: `Supabase (${projectRef}) returned an error: ${err.message}`,
+        projectRef,
+      };
     }
 
+    if (healthResult.status === 'fulfilled' && !healthResult.value.ok) {
+      return {
+        success: false,
+        latencyMs,
+        message: `Supabase (${projectRef}) health check returned HTTP ${healthResult.value.status}. Double-check your Project URL and Anon Key.`,
+        projectRef,
+      };
+    }
+
+    const networkErr =
+      healthResult.status === 'rejected'
+        ? (healthResult.reason as Error)?.message
+        : dbResult.status === 'rejected'
+          ? (dbResult.reason as Error)?.message
+          : 'Unable to reach Supabase.';
+
     return {
-      success: true,
+      success: false,
       latencyMs,
-      message: `Supabase instance (${projectRef}) responded in ${latencyMs}ms. Cloud synchronized.`,
-      projectRef
+      message: `Could not connect to Supabase (${projectRef}): ${networkErr}`,
+      projectRef,
     };
   } catch (error: any) {
     const latencyMs = Math.round(performance.now() - startTime);
@@ -221,9 +242,9 @@ export function applySupabaseCredentialsGlobally(url: string, anonKey: string): 
     }
   });
 
-  // Also synchronize into Zustand store in localStorage (v3 and v2)
+  // Also synchronize into Zustand store in localStorage (v5 and legacy)
   try {
-    for (const storeKey of ['mega-marketplace-storage-v3', 'mega-marketplace-storage-v2']) {
+    for (const storeKey of ['mega-store-marketplace-v5', 'mega-store-marketplace-v4', 'mega-marketplace-storage-v3', 'mega-marketplace-storage-v2']) {
       const rawStore = localStorage.getItem(storeKey);
       if (rawStore) {
         const parsed = JSON.parse(rawStore);

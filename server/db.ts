@@ -1140,7 +1140,13 @@ const DEFAULT_TEMPLATES: ServerNotificationTemplate[] = [
 ];
 
 function resolveStateFilePath(): string {
-  const baseDir = process.env.VERCEL ? '/tmp' : path.join(process.cwd(), 'data');
+  const isServerless = Boolean(
+    process.env.VERCEL ||
+    process.env.NETLIFY ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.LAMBDA_TASK_ROOT
+  );
+  const baseDir = isServerless ? '/tmp' : path.join(process.cwd(), 'data');
   try {
     if (!fs.existsSync(baseDir)) fs.mkdirSync(baseDir, { recursive: true });
   } catch {
@@ -1256,47 +1262,7 @@ function createInitialState(): ServerState {
       },
     ],
     transactions: [],
-    subscriptions: [
-      {
-        id: 'sub-st-1',
-        sellerId: 'usr-sel-1',
-        storeId: 'st-1',
-        storeName: 'TechNova Gadgets NG',
-        sellerName: 'TechNova Retail Ltd',
-        sellerEmail: 'seller@technova.ng',
-        sellerWhatsapp: '08023456789',
-        monthlyFeeNgn: 500,
-        status: 'active',
-        autoRenew: true,
-        expiresAt: plusDays(22),
-        nextRenewalAt: plusDays(22),
-        lastPaidAt: plusDays(-8),
-        paymentHistory: [
-          {
-            id: 'spay-1',
-            reference: 'SUB-PSK-904811',
-            amountNgn: 500,
-            gateway: 'paystack',
-            status: 'paid',
-            paidAt: plusDays(-8),
-          },
-        ],
-      },
-      {
-        id: 'sub-st-2',
-        sellerId: 'usr-sel-2',
-        storeId: 'st-2',
-        storeName: 'Luxe Apparel Lagos',
-        sellerName: 'Luxe Studio',
-        sellerEmail: 'hello@luxeapparel.ng',
-        sellerWhatsapp: '08034567890',
-        monthlyFeeNgn: 500,
-        status: 'pending',
-        autoRenew: false,
-        expiresAt: '',
-        paymentHistory: [],
-      },
-    ],
+    subscriptions: [],
     cmsPublished: structuredClone(DEFAULT_CMS),
     cmsDraft: structuredClone(DEFAULT_CMS),
     cmsHistory: [],
@@ -1308,48 +1274,7 @@ function createInitialState(): ServerState {
     fraudAlerts: [],
     notificationTemplates: DEFAULT_TEMPLATES,
     notificationLogs: [],
-    logisticsTrackings: [
-      {
-        trackingNumber: 'MGS-TRK-882410',
-        bookingReference: 'LGS-BK-100421',
-        providerName: 'SwiftNaija Express Logistics',
-        status: 'In Transit',
-        pickupState: 'Lagos',
-        pickupLga: 'Ikeja',
-        deliveryState: 'FCT Abuja',
-        deliveryLga: 'Municipal Area Council (AMAC)',
-        riderName: 'Ibrahim Musa',
-        estimatedDelivery: 'Next business day',
-        podConfirmed: false,
-        events: [
-          {
-            status: 'In Transit',
-            location: 'Lokoja Interstate Transit Hub, Kogi',
-            note: 'Parcel scanned and cleared interstate express corridor.',
-            timestamp: new Date(now - 2 * 3600_000).toISOString(),
-          },
-          {
-            status: 'Picked Up',
-            location: 'Ikeja Dispatch Hub, Lagos',
-            note: 'Package collected from merchant hub in sealed parcel.',
-            timestamp: new Date(now - 10 * 3600_000).toISOString(),
-          },
-          {
-            status: 'Rider Assigned',
-            location: 'Ikeja, Lagos',
-            note: 'Assigned verified dispatch rider Ibrahim Musa.',
-            timestamp: new Date(now - 12 * 3600_000).toISOString(),
-          },
-          {
-            status: 'Booking Requested',
-            location: 'Ikeja, Lagos',
-            note: 'Logistics booking requested on Mega Store.',
-            timestamp: new Date(now - 14 * 3600_000).toISOString(),
-          },
-        ],
-        updatedAt: new Date(now - 2 * 3600_000).toISOString(),
-      },
-    ],
+    logisticsTrackings: [],
     adPricing: createDefaultAdPricing(),
     adPackages: createDefaultAdPackages(),
     adBookings: [],

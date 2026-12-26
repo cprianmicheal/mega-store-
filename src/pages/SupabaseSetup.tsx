@@ -25,7 +25,7 @@ import {
   applySupabaseCredentialsGlobally 
 } from '../lib/supabase';
 import { useStore } from '../store';
-import { RECOMMENDED_SUPABASE_SQL } from '../components/SupabaseConnectModal';
+import completeSchemaSql from '../../supabase-complete-schema.sql?raw';
 
 export default function SupabaseSetup() {
   const { addToast, updatePlatformSettings } = useStore();
@@ -48,6 +48,43 @@ export default function SupabaseSetup() {
   const [appliedSuccess, setAppliedSuccess] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedEnv, setCopiedEnv] = useState(false);
+  const [envPasteText, setEnvPasteText] = useState('');
+  const [generatedEnv, setGeneratedEnv] = useState('');
+  const [adminPasswordForEnv, setAdminPasswordForEnv] = useState('');
+  const [showAdminPwForEnv, setShowAdminPwForEnv] = useState(false);
+
+  const buildNetlifyEnvFile = (projectUrl: string, publicAnonKey: string, adminPwInput?: string) => {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    const randomSessionSecret = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    const appOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://your-site.netlify.app';
+    const pwValue = (adminPwInput ?? adminPasswordForEnv).trim() || 'your-admin-password';
+    return [
+      `# Mega Store — Generated Environment Variables for Netlify`,
+      `# Paste into Netlify -> Site configuration -> Environment variables`,
+      `APP_URL="${appOrigin}"`,
+      `ADMIN_PASSWORD="${pwValue}"`,
+      `SESSION_SECRET="${randomSessionSecret}"`,
+      ``,
+      `# Public Supabase Credentials (safe for browser)`,
+      `VITE_SUPABASE_URL="${projectUrl.trim().replace(/\/$/, '')}"`,
+      `VITE_SUPABASE_ANON_KEY="${publicAnonKey.trim()}"`,
+      ``,
+      `# Server-Only Supabase Key (never add VITE_ prefix)`,
+      `SUPABASE_SERVICE_ROLE_KEY="paste-service-role-key-from-supabase-api-settings"`,
+    ].join('\n');
+  };
+
+  const parseEnvBlock = (raw: string) => {
+    setEnvPasteText(raw);
+    const urlMatch = raw.match(/VITE_SUPABASE_URL\s*=\s*["']?([^"'\r\n]+)["']?/i);
+    const keyMatch = raw.match(/VITE_SUPABASE_ANON_KEY\s*=\s*["']?([^"'\r\n]+)["']?/i);
+    if (urlMatch?.[1]) setUrl(urlMatch[1].trim());
+    if (keyMatch?.[1]) setAnonKey(keyMatch[1].trim());
+    if (urlMatch?.[1] && keyMatch?.[1]) {
+      addToast('Extracted Supabase URL & Anon Key from .env block! Click Apply & Connect Globally.', 'success', '.env Parsed');
+    }
+  };
 
   const currentConfig = getCurrentSupabaseConfig();
 
@@ -118,8 +155,10 @@ export default function SupabaseSetup() {
         supabase_anon_key: anonKey.trim()
       });
 
+      const envFileContent = buildNetlifyEnvFile(url, anonKey);
+      setGeneratedEnv(envFileContent);
       setAppliedSuccess(true);
-      addToast('Supabase credentials successfully connected globally to your website!', 'success', 'Globally Connected');
+      addToast('Connected globally! Your Netlify .env file is generated below.', 'success', 'Ready for Netlify');
       setTimeout(() => {
         setIsApplying(false);
       }, 500);
@@ -129,14 +168,38 @@ export default function SupabaseSetup() {
     }
   };
 
+  const handleDownloadEnv = (content: string) => {
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = '.env';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(href);
+  };
+
   const handleCopySql = () => {
-    navigator.clipboard.writeText(RECOMMENDED_SUPABASE_SQL);
+    navigator.clipboard.writeText(completeSchemaSql);
     setCopiedCode(true);
-    addToast('SQL schema copied to clipboard! Paste in Supabase SQL Editor.', 'success', 'Copied');
+    addToast('Complete 55-table SQL script copied! Paste into Supabase SQL Editor and click Run.', 'success', 'Copied Full SQL');
     setTimeout(() => setCopiedCode(false), 2500);
   };
 
-  const envSnippet = `VITE_SUPABASE_URL="${url.trim()}"\nVITE_SUPABASE_ANON_KEY="${anonKey.trim()}"`;
+  const handleDownloadSql = () => {
+    const blob = new Blob([completeSchemaSql], { type: 'text/sql;charset=utf-8' });
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = 'supabase-complete-schema.sql';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(href);
+  };
+
+  const envSnippet = generatedEnv || `VITE_SUPABASE_URL="${url.trim()}"\nVITE_SUPABASE_ANON_KEY="${anonKey.trim()}"`;
 
   return (
     <div className="max-w-5xl mx-auto py-8 px-4 space-y-8 animate-in fade-in duration-300">
@@ -194,6 +257,39 @@ export default function SupabaseSetup() {
             </p>
           </div>
 
+          {/* One-Shot .env Paste Box */}
+          <div className="space-y-2 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-extrabold text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
+                <Terminal className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Quick Setup: Paste Full .env Block (Auto-Fills Below)</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setEnvPasteText('');
+                  setUrl('');
+                  setAnonKey('');
+                  setTestResult(null);
+                  setAppliedSuccess(false);
+                }}
+                className="text-[11px] font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer"
+              >
+                Clear All
+              </button>
+            </div>
+            <textarea
+              rows={2}
+              value={envPasteText}
+              onChange={(e) => parseEnvBlock(e.target.value)}
+              placeholder={'VITE_SUPABASE_URL="https://your-project.supabase.co"\nVITE_SUPABASE_ANON_KEY="your-anon-public-key"'}
+              className="w-full text-[11px] font-mono px-3 py-2.5 rounded-xl border border-emerald-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200 outline-none"
+            />
+            <p className="text-[11px] text-emerald-800/80">
+              No coding needed: paste your Project URL and Anon Key below (or paste both lines above), test, then click <strong>Apply &amp; Connect Globally</strong>.
+            </p>
+          </div>
+
           {/* Project URL */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
@@ -205,10 +301,17 @@ export default function SupabaseSetup() {
                 <button
                   type="button"
                   onClick={handlePasteUrl}
-                  className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center space-x-1 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 transition-colors"
+                  className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center space-x-1 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 transition-colors cursor-pointer"
                 >
                   <Clipboard className="w-3 h-3" />
                   <span>Paste URL</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUrl('')}
+                  className="text-xs text-slate-400 hover:text-slate-600 underline cursor-pointer"
+                >
+                  Clear
                 </button>
                 <button
                   type="button"
@@ -217,7 +320,7 @@ export default function SupabaseSetup() {
                     setAnonKey(DEFAULT_SUPABASE_ANON_KEY);
                     addToast('Restored provided Supabase credentials', 'info');
                   }}
-                  className="text-xs text-slate-400 hover:text-slate-600 underline"
+                  className="text-xs text-slate-400 hover:text-slate-600 underline cursor-pointer"
                 >
                   Reset Default
                 </button>
@@ -227,7 +330,7 @@ export default function SupabaseSetup() {
               type="url"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://ugkvfehugcakdqbikdyx.supabase.co"
+              placeholder="https://your-project-ref.supabase.co"
               className="w-full text-xs font-mono px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition-all"
             />
             <p className="text-[11px] text-slate-500">
@@ -242,14 +345,23 @@ export default function SupabaseSetup() {
                 <span>Supabase Anon / Public Key</span>
                 <span className="text-rose-500">*</span>
               </label>
-              <button
-                type="button"
-                onClick={handlePasteKey}
-                className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center space-x-1 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 transition-colors"
-              >
-                <Clipboard className="w-3 h-3" />
-                <span>Paste Key</span>
-              </button>
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={handlePasteKey}
+                  className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center space-x-1 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 transition-colors cursor-pointer"
+                >
+                  <Clipboard className="w-3 h-3" />
+                  <span>Paste Key</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAnonKey('')}
+                  className="text-xs text-slate-400 hover:text-slate-600 underline cursor-pointer"
+                >
+                  Clear
+                </button>
+              </div>
             </div>
             <div className="relative">
               <textarea
@@ -304,11 +416,80 @@ export default function SupabaseSetup() {
           )}
 
           {appliedSuccess && (
-            <div className="bg-emerald-600 text-white rounded-2xl p-4 text-xs flex items-center space-x-3 shadow-md">
-              <CheckCircle2 className="w-5 h-5 text-white shrink-0" />
-              <div>
-                <strong className="block font-bold">Successfully Connected Globally!</strong>
-                <span>All requests and marketplace features are synchronized with this Supabase database.</span>
+            <div className="bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-4 text-xs space-y-3 shadow-sm">
+              <div className="flex items-start space-x-3 text-emerald-950">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="block font-extrabold text-sm">Connected Globally — Netlify .env File Generated!</strong>
+                  <span className="text-emerald-900">
+                    Copy or download the file below and paste its variables into <strong>Netlify → Site configuration → Environment variables</strong>, replace <code className="font-mono font-bold">ADMIN_PASSWORD</code> and <code className="font-mono font-bold">SUPABASE_SERVICE_ROLE_KEY</code>, then trigger a redeploy.
+                  </span>
+                </div>
+              </div>
+
+              <div className="bg-slate-950 rounded-xl p-3.5 border border-slate-800 overflow-x-auto">
+                <pre className="text-[11px] font-mono text-emerald-400 whitespace-pre-wrap break-all">
+                  {generatedEnv}
+                </pre>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-emerald-950 block">
+                  Optional: Insert your Admin Password into the generated .env (stays only in browser memory)
+                </label>
+                <div className="relative max-w-sm">
+                  <input
+                    type={showAdminPwForEnv ? 'text' : 'password'}
+                    value={adminPasswordForEnv}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setAdminPasswordForEnv(next);
+                      setGeneratedEnv((prev) =>
+                        prev
+                          ? prev.replace(
+                              /^ADMIN_PASSWORD=".*"$/m,
+                              `ADMIN_PASSWORD="${next.trim() || 'your-admin-password'}"`
+                            )
+                          : buildNetlifyEnvFile(url, anonKey, next)
+                      );
+                    }}
+                    placeholder="Type admin password for Netlify .env"
+                    className="w-full px-3 py-2 pr-9 rounded-lg border border-emerald-300 bg-white text-xs font-mono focus:outline-none focus:border-emerald-600"
+                    autoComplete="off"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAdminPwForEnv(!showAdminPwForEnv)}
+                    className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    title={showAdminPwForEnv ? 'Hide password' : 'Show password'}
+                  >
+                    {showAdminPwForEnv ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(generatedEnv);
+                    setCopiedEnv(true);
+                    addToast('Generated Netlify .env copied to clipboard!', 'success', 'Copied .env');
+                    setTimeout(() => setCopiedEnv(false), 2500);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  {copiedEnv ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedEnv ? 'Copied!' : 'Copy All for Netlify'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadEnv(generatedEnv)}
+                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Terminal className="w-3.5 h-3.5" />
+                  <span>Download .env File</span>
+                </button>
               </div>
             </div>
           )}
@@ -368,20 +549,30 @@ export default function SupabaseSetup() {
                 <Code className="w-4 h-4 text-emerald-600" />
                 <span>Supabase SQL Tables</span>
               </h3>
-              <button
-                onClick={handleCopySql}
-                className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center space-x-1"
-              >
-                {copiedCode ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedCode ? 'Copied!' : 'Copy SQL'}</span>
-              </button>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleDownloadSql}
+                  className="text-xs font-bold text-slate-600 hover:text-slate-900 underline"
+                >
+                  Download
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopySql}
+                  className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center space-x-1"
+                >
+                  {copiedCode ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedCode ? 'Copied!' : 'Copy Full SQL'}</span>
+                </button>
+              </div>
             </div>
             <p className="text-xs text-slate-500">
-              Need tables for products, vendors, and orders? Run this script in your Supabase SQL editor.
+              Complete 55-table SQL script for the entire website (products, stores, orders, logistics, ads, policies, cybersecurity &amp; app install tracking).
             </p>
             <div className="bg-slate-950 rounded-xl p-3 max-h-48 overflow-y-auto border border-slate-800">
               <pre className="text-[10px] font-mono text-emerald-400">
-                {RECOMMENDED_SUPABASE_SQL.slice(0, 450)}...
+                {completeSchemaSql.slice(0, 650)}...
               </pre>
             </div>
           </div>
