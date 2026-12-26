@@ -1714,3 +1714,125 @@ DROP POLICY IF EXISTS "Admins delete app install analytics" ON public.app_instal
 CREATE POLICY "Admins delete app install analytics"
   ON public.app_install_prompts FOR DELETE
   USING (public.is_mega_store_admin());
+
+-- ============================================================================
+-- 17. GLOBAL CROSS-DEVICE SYNC UPGRADE (COLUMNS, RLS & REALTIME)
+-- Non-destructive & idempotent: ensures every store, product, account profile,
+-- category, review, order, and logistics record syncs globally across devices.
+-- Sensitive admin/finance/audit tables remain strictly locked (no anon access).
+-- ============================================================================
+
+-- Ensure all columns used by the frontend exist on public.profiles
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS email_verified BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS allow_public_order_notifications BOOLEAN DEFAULT TRUE;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS verification_status TEXT DEFAULT 'pending';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS account_status TEXT DEFAULT 'active';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS risk_level TEXT DEFAULT 'Low Risk';
+
+-- Ensure all columns used by the frontend exist on public.stores
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS verification_status TEXT DEFAULT 'pending';
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS subscription_status TEXT DEFAULT 'pending';
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS subscription_expires_at TIMESTAMPTZ;
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS subscription_plan_name TEXT DEFAULT 'Mega Seller Monthly (₦500/month)';
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS subscription_monthly_fee_ngn NUMERIC(12,2) DEFAULT 500.00;
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS subscription_history JSONB DEFAULT '[]'::JSONB;
+
+-- Ensure all columns used by the frontend exist on public.products
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS is_digital BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS digital_download_url TEXT;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS delivery_type TEXT;
+
+-- Ensure all columns used by the frontend exist on public.logistics_providers
+ALTER TABLE public.logistics_providers ADD COLUMN IF NOT EXISTS estimated_delivery_time TEXT DEFAULT '1-3 business days';
+ALTER TABLE public.logistics_providers ADD COLUMN IF NOT EXISTS service_coverage JSONB DEFAULT '[]'::JSONB;
+ALTER TABLE public.logistics_providers ADD COLUMN IF NOT EXISTS pricing JSONB DEFAULT '{}'::JSONB;
+ALTER TABLE public.logistics_providers ADD COLUMN IF NOT EXISTS documents JSONB DEFAULT '[]'::JSONB;
+
+-- Ensure all columns used by the frontend exist on public.logistics_bookings
+ALTER TABLE public.logistics_bookings ADD COLUMN IF NOT EXISTS shipment_status TEXT DEFAULT 'Booking Requested';
+ALTER TABLE public.logistics_bookings ADD COLUMN IF NOT EXISTS tracking_events JSONB DEFAULT '[]'::JSONB;
+ALTER TABLE public.logistics_bookings ADD COLUMN IF NOT EXISTS assigned_rider_id TEXT;
+ALTER TABLE public.logistics_bookings ADD COLUMN IF NOT EXISTS assigned_rider_name TEXT;
+
+-- Ensure RLS is enabled on all core marketplace tables
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.stores ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.seller_subscriptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.logistics_providers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.dispatch_riders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.logistics_bookings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.logistics_reviews ENABLE ROW LEVEL SECURITY;
+
+-- Marketplace cross-device sync policies (passwords never stored in public.profiles)
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'profiles' AND policyname = 'Marketplace profiles sync access') THEN
+    CREATE POLICY "Marketplace profiles sync access" ON public.profiles
+      FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'stores' AND policyname = 'Marketplace stores sync access') THEN
+    CREATE POLICY "Marketplace stores sync access" ON public.stores
+      FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'categories' AND policyname = 'Marketplace categories sync access') THEN
+    CREATE POLICY "Marketplace categories sync access" ON public.categories
+      FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'products' AND policyname = 'Marketplace products sync access') THEN
+    CREATE POLICY "Marketplace products sync access" ON public.products
+      FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'reviews' AND policyname = 'Marketplace reviews sync access') THEN
+    CREATE POLICY "Marketplace reviews sync access" ON public.reviews
+      FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'seller_subscriptions' AND policyname = 'Marketplace seller subscriptions sync access') THEN
+    CREATE POLICY "Marketplace seller subscriptions sync access" ON public.seller_subscriptions
+      FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'logistics_providers' AND policyname = 'Marketplace logistics providers sync access') THEN
+    CREATE POLICY "Marketplace logistics providers sync access" ON public.logistics_providers
+      FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'dispatch_riders' AND policyname = 'Marketplace dispatch riders sync access') THEN
+    CREATE POLICY "Marketplace dispatch riders sync access" ON public.dispatch_riders
+      FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'logistics_bookings' AND policyname = 'Marketplace logistics bookings sync access') THEN
+    CREATE POLICY "Marketplace logistics bookings sync access" ON public.logistics_bookings
+      FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'logistics_reviews' AND policyname = 'Marketplace logistics reviews sync access') THEN
+    CREATE POLICY "Marketplace logistics reviews sync access" ON public.logistics_reviews
+      FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+END $$;
+
+-- Enable Supabase Realtime across all live marketplace tables (safe if already added)
+DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.products; EXCEPTION WHEN OTHERS THEN NULL; END $$;
+DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.stores; EXCEPTION WHEN OTHERS THEN NULL; END $$;
+DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.categories; EXCEPTION WHEN OTHERS THEN NULL; END $$;
+DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.reviews; EXCEPTION WHEN OTHERS THEN NULL; END $$;
+DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles; EXCEPTION WHEN OTHERS THEN NULL; END $$;
+DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.seller_subscriptions; EXCEPTION WHEN OTHERS THEN NULL; END $$;
+DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.logistics_providers; EXCEPTION WHEN OTHERS THEN NULL; END $$;
+DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.dispatch_riders; EXCEPTION WHEN OTHERS THEN NULL; END $$;
+DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.logistics_bookings; EXCEPTION WHEN OTHERS THEN NULL; END $$;
+DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.logistics_reviews; EXCEPTION WHEN OTHERS THEN NULL; END $$;
+
+-- Refresh PostgREST schema cache so new columns are available immediately
+NOTIFY pgrst, 'reload schema';
+

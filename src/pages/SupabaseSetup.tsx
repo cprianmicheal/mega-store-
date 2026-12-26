@@ -22,13 +22,16 @@ import {
   getSavedCredentials, 
   getCurrentSupabaseConfig, 
   testSupabaseConnection, 
-  applySupabaseCredentialsGlobally 
+  applySupabaseCredentialsGlobally,
+  resetToSiteDefaultCredentials,
+  sanitizeSupabaseUrl,
+  sanitizeSupabaseKey,
 } from '../lib/supabase';
 import { useStore } from '../store';
 import completeSchemaSql from '../../supabase-complete-schema.sql?raw';
 
 export default function SupabaseSetup() {
-  const { addToast, updatePlatformSettings } = useStore();
+  const { addToast, updatePlatformSettings, fetchGlobalSupabaseProducts } = useStore();
   const saved = getSavedCredentials();
   
   const [url, setUrl] = useState(saved.url);
@@ -93,6 +96,9 @@ export default function SupabaseSetup() {
     setTestResult(null);
     try {
       const result = await testSupabaseConnection(url, anonKey);
+      if (result.normalizedUrl && result.normalizedUrl !== url.trim()) {
+        setUrl(result.normalizedUrl);
+      }
       setTestResult({
         tested: true,
         success: result.success,
@@ -101,7 +107,13 @@ export default function SupabaseSetup() {
         projectRef: result.projectRef
       });
       if (result.success) {
-        addToast(`Supabase reachable! Latency: ${result.latencyMs}ms`, 'success', 'Connection Verified');
+        addToast(
+          result.missingTables?.length
+            ? `Connected (${result.latencyMs}ms) — run the Complete SQL script for missing tables.`
+            : `Supabase reachable! Latency: ${result.latencyMs}ms`,
+          result.missingTables?.length ? 'warning' : 'success',
+          result.missingTables?.length ? 'SQL Setup Needed' : 'Connection Verified'
+        );
       } else {
         addToast(result.message, 'error', 'Connection Test Failed');
       }
@@ -142,26 +154,37 @@ export default function SupabaseSetup() {
   };
 
   const handleApplyGlobally = () => {
-    if (!url.trim() || !anonKey.trim()) {
+    const cleanUrl = sanitizeSupabaseUrl(url).url;
+    const cleanKey = sanitizeSupabaseKey(anonKey);
+    if (!cleanUrl || !cleanKey) {
       addToast('Please provide both Supabase Project URL and Anon Key', 'error', 'Missing Credentials');
       return;
     }
 
     setIsApplying(true);
     try {
-      applySupabaseCredentialsGlobally(url, anonKey);
-      updatePlatformSettings({
-        supabase_url: url.trim(),
-        supabase_anon_key: anonKey.trim()
-      });
+      const applied = applySupabaseCredentialsGlobally(cleanUrl, cleanKey);
+      if (!applied.success) {
+        setIsApplying(false);
+        addToast(applied.error || 'Failed to apply credentials', 'error', 'Configuration Refused');
+        return;
+      }
 
-      const envFileContent = buildNetlifyEnvFile(url, anonKey);
+      setUrl(cleanUrl);
+      setAnonKey(cleanKey);
+      updatePlatformSettings({
+        supabase_url: cleanUrl,
+        supabase_anon_key: cleanKey
+      });
+      void fetchGlobalSupabaseProducts();
+
+      const envFileContent = buildNetlifyEnvFile(cleanUrl, cleanKey);
       setGeneratedEnv(envFileContent);
       setAppliedSuccess(true);
-      addToast('Connected globally! Your Netlify .env file is generated below.', 'success', 'Ready for Netlify');
+      addToast('Connected globally & syncing live data! Your Netlify .env file is generated below.', 'success', 'Ready for Netlify');
       setTimeout(() => {
         setIsApplying(false);
-      }, 500);
+      }, 400);
     } catch (err: any) {
       setIsApplying(false);
       addToast(err?.message || 'Failed to apply credentials', 'error', 'Configuration Error');
@@ -224,9 +247,29 @@ export default function SupabaseSetup() {
                 <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-300"></span>
               </span>
               <span className="text-xs font-semibold">
-                Status: <strong className="text-emerald-300 font-mono">{currentConfig.projectRef}</strong> (Connected)
+                Status: <strong className="text-emerald-300 font-mono">{currentConfig.projectRef}</strong>{' '}
+                ({currentConfig.source === 'env' ? 'Netlify / .env' : currentConfig.source === 'custom' ? 'Browser Override' : 'Default'})
               </span>
             </div>
+
+            {currentConfig.source === 'custom' && (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = resetToSiteDefaultCredentials();
+                  setUrl(next.url);
+                  setAnonKey(next.anonKey);
+                  setTestResult(null);
+                  setAppliedSuccess(false);
+                  void fetchGlobalSupabaseProducts();
+                  addToast(`Switched back to site default (${next.projectRef}).`, 'info', 'Override Cleared');
+                }}
+                className="inline-flex items-center space-x-1.5 text-xs font-bold bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-xl border border-white/20 transition-colors cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Use Site Default (.env)</span>
+              </button>
+            )}
 
             <a 
               href="https://supabase.com/dashboard" 
@@ -405,7 +448,11 @@ export default function SupabaseSetup() {
                 <div className="font-bold flex items-center space-x-2">
                   <span>{testResult.success ? 'Supabase Connection Live' : 'Connection Failed'}</span>
                   {testResult.latencyMs > 0 && (
-                    <span className="bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full text-[10px] font-mono">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-mono ${
+                        testResult.success ? 'bg-emerald-200 text-emerald-900' : 'bg-rose-200 text-rose-900'
+                      }`}
+                    >
                       {testResult.latencyMs}ms response time
                     </span>
                   )}

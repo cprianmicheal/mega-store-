@@ -107,6 +107,367 @@ function generateUuid(): string {
   });
 }
 
+function reportSupabaseError(scope: string, error: any) {
+  if (!error) return;
+  console.warn(`[Supabase sync warning: ${scope}]`, error.code || '', error.message || error);
+}
+
+function serializeStoreForSupabase(store: Store) {
+  return {
+    id: store.id,
+    owner_id: isUuid(store.owner_id) ? store.owner_id : null,
+    name: store.name,
+    slug: store.slug,
+    description: store.description || '',
+    logo_url: store.logo_url || null,
+    cover_url: store.cover_url || null,
+    contact_email: store.contact_email || null,
+    contact_phone: store.contact_phone || null,
+    whatsapp_number: store.whatsapp_number || null,
+    location: store.location || 'Lagos, Nigeria',
+    categories: Array.isArray(store.categories) ? store.categories : [],
+    delivery_fee: Number(store.delivery_fee ?? 1500),
+    delivery_eta: store.delivery_eta || '1-3 business days',
+    delivery_locations: Array.isArray(store.delivery_locations) ? store.delivery_locations : ['Nationwide'],
+    is_verified: Boolean(store.is_verified),
+    verification_status: store.verification_status || 'pending',
+    is_approved: Boolean(store.is_approved ?? true),
+    status: store.status || 'active',
+    rating: Number(store.rating ?? 5.0),
+    reviews_count: Number(store.reviews_count ?? 0),
+    followers_count: Number(store.followers_count ?? 0),
+    featured_category: store.featured_category || null,
+    subscription_status: store.subscription?.status || 'pending',
+    subscription_expires_at: store.subscription?.expires_at || null,
+    subscription_plan_name: store.subscription?.plan_name || 'Mega Seller Monthly (₦500/month)',
+    subscription_monthly_fee_ngn: Number(store.subscription?.monthly_fee_ngn ?? 500),
+    subscription_history: store.subscription?.payment_history || [],
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function normalizeRemoteStore(row: any): Store {
+  return {
+    id: String(row.id),
+    owner_id: row.owner_id ? String(row.owner_id) : '',
+    name: row.name || 'Verified Store',
+    slug: row.slug || slugifyStoreName(row.name || String(row.id)),
+    description: row.description || '',
+    logo_url:
+      row.logo_url ||
+      `https://ui-avatars.com/api/?name=${encodeURIComponent(row.name || 'Store')}&background=142B4A&color=fff`,
+    cover_url: row.cover_url || '/images/hero-marketplace.jpg',
+    contact_email: row.contact_email || '',
+    contact_phone: row.contact_phone || '',
+    whatsapp_number: row.whatsapp_number || row.contact_phone || '',
+    categories: Array.isArray(row.categories) ? row.categories : [],
+    delivery_fee: Number(row.delivery_fee ?? 1500),
+    delivery_eta: row.delivery_eta || '1-3 business days',
+    delivery_locations: Array.isArray(row.delivery_locations) ? row.delivery_locations : ['Nationwide'],
+    is_verified: Boolean(row.is_verified),
+    verification_status: row.verification_status || (row.is_verified ? 'verified' : 'pending'),
+    is_approved: row.is_approved ?? true,
+    rating: Number(row.rating ?? 5.0),
+    reviews_count: Number(row.reviews_count ?? 0),
+    followers_count: Number(row.followers_count ?? 0),
+    location: row.location || 'Lagos, Nigeria',
+    status: row.status || 'active',
+    featured_category: row.featured_category || undefined,
+    subscription: {
+      id: `sub-${String(row.id).slice(0, 8)}`,
+      seller_id: row.owner_id ? String(row.owner_id) : '',
+      store_id: String(row.id),
+      plan_name: row.subscription_plan_name || 'Mega Seller Monthly (₦500/month)',
+      monthly_fee_ngn: Number(row.subscription_monthly_fee_ngn ?? 500),
+      status: row.subscription_status || 'pending',
+      auto_renew: false,
+      expires_at: row.subscription_expires_at || '',
+      payment_history: Array.isArray(row.subscription_history) ? row.subscription_history : [],
+    },
+    created_at: row.created_at || new Date().toISOString(),
+  };
+}
+
+function serializeProfileForSupabase(profile: Profile) {
+  return {
+    id: profile.id,
+    email: profile.email || null,
+    full_name: profile.full_name || 'Marketplace User',
+    phone: profile.phone || null,
+    role: profile.role || 'customer',
+    avatar_url: profile.avatar_url || null,
+    business_name: profile.business_name || null,
+    business_address: profile.business_address || null,
+    delivery_address: profile.delivery_address || null,
+    email_verified: Boolean(profile.email_verified),
+    allow_public_order_notifications: profile.allow_public_order_notifications ?? true,
+    verification_status: profile.verification_status || 'pending',
+    mfa_enabled: Boolean(profile.mfa_enabled),
+    account_status: profile.account_status || 'active',
+    risk_level: profile.risk_level || 'Low Risk',
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function normalizeRemoteProfile(row: any): Profile {
+  return {
+    id: String(row.id),
+    full_name: row.full_name || 'Marketplace User',
+    email: row.email || undefined,
+    phone: row.phone || '',
+    role: (row.role || 'customer') as Profile['role'],
+    avatar_url: row.avatar_url || '',
+    business_name: row.business_name || undefined,
+    business_address: row.business_address || undefined,
+    delivery_address: row.delivery_address || undefined,
+    wallet_balance: Number(row.wallet_balance ?? 0),
+    referral_code: row.referral_code || undefined,
+    referral_count: Number(row.referral_count ?? 0),
+    referral_earnings: Number(row.referral_earnings ?? 0),
+    email_verified: Boolean(row.email_verified),
+    mfa_enabled: Boolean(row.mfa_enabled),
+    risk_level: row.risk_level || 'Low Risk',
+    account_status: row.account_status || 'active',
+    allow_public_order_notifications: row.allow_public_order_notifications ?? true,
+    verification_status: row.verification_status || 'pending',
+    created_at: row.created_at || new Date().toISOString(),
+  };
+}
+
+function serializeLogisticsProviderForSupabase(p: LogisticsProvider) {
+  return {
+    id: p.id,
+    owner_id: p.owner_id || null,
+    full_name: p.full_name,
+    company_name: p.company_name,
+    slug: p.slug,
+    email: p.email,
+    phone: p.phone,
+    whatsapp_number: p.whatsapp_number || p.phone,
+    logo_url: p.logo_url || null,
+    profile_photo_url: p.profile_photo_url || null,
+    cover_url: p.cover_url || null,
+    description: p.description || '',
+    address: p.address || '',
+    state: p.state,
+    lga: p.lga,
+    city: p.city || p.lga,
+    categories: Array.isArray(p.categories) ? p.categories : [],
+    vehicle_types: Array.isArray(p.vehicle_types) ? p.vehicle_types : [],
+    working_hours: p.working_hours || 'Mon-Sat 7:00 AM - 7:00 PM',
+    website_url: p.website_url || null,
+    social_links: p.social_links || {},
+    is_independent_rider: Boolean(p.is_independent_rider),
+    supports_same_day: Boolean(p.supports_same_day),
+    supports_interstate: Boolean(p.supports_interstate),
+    supports_pod: Boolean(p.supports_pod),
+    is_verified: Boolean(p.is_verified),
+    verification_status: p.verification_status || 'pending',
+    status: p.status || 'active',
+    rating: Number(p.rating ?? 5.0),
+    reviews_count: Number(p.reviews_count ?? 0),
+    completed_deliveries: Number(p.completed_deliveries ?? 0),
+    estimated_delivery_time: p.estimated_delivery_time || '1-3 business days',
+    service_coverage: Array.isArray(p.service_coverage) ? p.service_coverage : [],
+    pricing: p.pricing || {},
+    documents: Array.isArray(p.documents) ? p.documents : [],
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function normalizeRemoteLogisticsProvider(row: any): LogisticsProvider {
+  return {
+    id: String(row.id),
+    owner_id: row.owner_id || '',
+    full_name: row.full_name || row.company_name || 'Provider',
+    company_name: row.company_name || 'Logistics Partner',
+    slug: row.slug || slugifyStoreName(row.company_name || String(row.id)),
+    email: row.email || '',
+    phone: row.phone || '',
+    whatsapp_number: row.whatsapp_number || row.phone || '',
+    logo_url:
+      row.logo_url ||
+      `https://ui-avatars.com/api/?name=${encodeURIComponent(row.company_name || 'LP')}&background=142B4A&color=fff`,
+    profile_photo_url: row.profile_photo_url || '',
+    cover_url: row.cover_url || '/images/hero-marketplace.jpg',
+    description: row.description || '',
+    address: row.address || '',
+    state: row.state || 'Lagos',
+    lga: row.lga || '',
+    city: row.city || row.lga || '',
+    categories: Array.isArray(row.categories) ? row.categories : [],
+    vehicle_types: Array.isArray(row.vehicle_types) ? row.vehicle_types : [],
+    working_hours: row.working_hours || 'Mon-Sat 7:00 AM - 7:00 PM',
+    website_url: row.website_url || undefined,
+    social_links: row.social_links || undefined,
+    is_independent_rider: Boolean(row.is_independent_rider),
+    supports_same_day: Boolean(row.supports_same_day),
+    supports_interstate: Boolean(row.supports_interstate),
+    supports_pod: Boolean(row.supports_pod),
+    is_verified: Boolean(row.is_verified),
+    verification_status: row.verification_status || 'pending',
+    status: row.status || 'active',
+    rating: Number(row.rating ?? 5.0),
+    reviews_count: Number(row.reviews_count ?? 0),
+    completed_deliveries: Number(row.completed_deliveries ?? 0),
+    estimated_delivery_time: row.estimated_delivery_time || '1-3 business days',
+    service_coverage: Array.isArray(row.service_coverage) ? row.service_coverage : [],
+    pricing: row.pricing || {},
+    documents: Array.isArray(row.documents) ? row.documents : [],
+    created_at: row.created_at || new Date().toISOString(),
+  };
+}
+
+function serializeLogisticsBookingForSupabase(b: LogisticsBooking) {
+  return {
+    id: b.id,
+    booking_reference: b.booking_reference,
+    tracking_number: b.tracking_number,
+    order_id: b.order_id || null,
+    sub_order_id: b.sub_order_id || null,
+    provider_id: isUuid(b.provider_id) ? b.provider_id : null,
+    provider_name: b.provider_name,
+    customer_id: b.customer_id || null,
+    requester_role: b.requester_role || 'customer',
+    requester_name: b.requester_name,
+    requester_phone: b.requester_phone,
+    requester_email: b.requester_email || null,
+    pickup_state: b.pickup_state,
+    pickup_lga: b.pickup_lga,
+    pickup_address: b.pickup_address,
+    pickup_contact_name: b.pickup_contact_name || b.requester_name,
+    pickup_contact_phone: b.pickup_contact_phone || b.requester_phone,
+    delivery_state: b.delivery_state,
+    delivery_lga: b.delivery_lga,
+    delivery_address: b.delivery_address,
+    recipient_name: b.recipient_name,
+    recipient_phone: b.recipient_phone,
+    package_type: b.package_type,
+    package_description: b.package_description || null,
+    weight_bracket: b.weight_bracket || null,
+    dimensions: b.dimensions || null,
+    urgency: b.urgency || 'Standard',
+    preferred_pickup_date: b.preferred_pickup_date || null,
+    notes: b.notes || null,
+    pricing_mode: b.pricing_mode || 'fixed',
+    quoted_fee_ngn: b.quoted_fee_ngn ?? null,
+    confirmed_fee_ngn: b.confirmed_fee_ngn ?? null,
+    is_pod: Boolean(b.is_pod),
+    pod_authorized_by_seller: Boolean(b.pod_authorized_by_seller),
+    pod_amount_to_collect: Number(b.pod_amount_to_collect ?? 0),
+    pod_collection_method: b.pod_collection_method || null,
+    pod_collection_status: b.pod_collection_status || 'none',
+    booking_status: b.booking_status || 'requested',
+    shipment_status: b.shipment_status || 'Booking Requested',
+    delivery_otp: b.delivery_otp || null,
+    assigned_rider_id: b.assigned_rider_id || null,
+    assigned_rider_name: b.assigned_rider_name || null,
+    tracking_events: Array.isArray(b.tracking_events) ? b.tracking_events : [],
+    updated_at: b.updated_at || new Date().toISOString(),
+  };
+}
+
+function normalizeRemoteLogisticsBooking(row: any): LogisticsBooking {
+  return {
+    id: String(row.id),
+    booking_reference: row.booking_reference,
+    tracking_number: row.tracking_number,
+    order_id: row.order_id || undefined,
+    sub_order_id: row.sub_order_id || undefined,
+    provider_id: row.provider_id ? String(row.provider_id) : '',
+    provider_name: row.provider_name || 'Logistics Partner',
+    customer_id: row.customer_id || undefined,
+    requester_role: row.requester_role || 'customer',
+    requester_name: row.requester_name || '',
+    requester_phone: row.requester_phone || '',
+    requester_email: row.requester_email || undefined,
+    pickup_state: row.pickup_state || '',
+    pickup_lga: row.pickup_lga || '',
+    pickup_address: row.pickup_address || '',
+    pickup_contact_name: row.pickup_contact_name || row.requester_name || '',
+    pickup_contact_phone: row.pickup_contact_phone || row.requester_phone || '',
+    delivery_state: row.delivery_state || '',
+    delivery_lga: row.delivery_lga || '',
+    delivery_address: row.delivery_address || '',
+    recipient_name: row.recipient_name || '',
+    recipient_phone: row.recipient_phone || '',
+    package_type: row.package_type || 'Parcel',
+    package_description: row.package_description || undefined,
+    weight_bracket: row.weight_bracket || undefined,
+    dimensions: row.dimensions || undefined,
+    urgency: row.urgency || 'Standard',
+    preferred_pickup_date: row.preferred_pickup_date || undefined,
+    notes: row.notes || undefined,
+    pricing_mode: row.pricing_mode || 'fixed',
+    quoted_fee_ngn: row.quoted_fee_ngn !== null && row.quoted_fee_ngn !== undefined ? Number(row.quoted_fee_ngn) : undefined,
+    confirmed_fee_ngn: row.confirmed_fee_ngn !== null && row.confirmed_fee_ngn !== undefined ? Number(row.confirmed_fee_ngn) : undefined,
+    is_pod: Boolean(row.is_pod),
+    pod_authorized_by_seller: Boolean(row.pod_authorized_by_seller),
+    pod_amount_to_collect: Number(row.pod_amount_to_collect ?? 0),
+    pod_collection_method: row.pod_collection_method || undefined,
+    pod_collection_status: row.pod_collection_status || 'none',
+    booking_status: row.booking_status || 'requested',
+    shipment_status: row.shipment_status || 'Booking Requested',
+    delivery_otp: row.delivery_otp || '',
+    assigned_rider_id: row.assigned_rider_id || undefined,
+    assigned_rider_name: row.assigned_rider_name || undefined,
+    tracking_events: Array.isArray(row.tracking_events) ? row.tracking_events : [],
+    created_at: row.created_at || new Date().toISOString(),
+    updated_at: row.updated_at || new Date().toISOString(),
+  };
+}
+
+function normalizeRemoteProduct(item: any): Product {
+  const resolvedTitle = item.title || item.name || 'Marketplace Product';
+  let resolvedImages = item.images;
+  if (typeof resolvedImages === 'string') {
+    try {
+      const parsed = JSON.parse(resolvedImages);
+      resolvedImages = Array.isArray(parsed) ? parsed : [resolvedImages];
+    } catch {
+      resolvedImages = [resolvedImages];
+    }
+  }
+  if (!Array.isArray(resolvedImages) || resolvedImages.length === 0) {
+    resolvedImages = ['/images/hero-marketplace.jpg'];
+  }
+  return {
+    id: String(item.id || generateUuid()),
+    store_id: item.store_id ? String(item.store_id) : '',
+    category: item.category || 'Electronics',
+    title: resolvedTitle,
+    slug: item.product_slug || item.slug || slugifyStoreName(resolvedTitle),
+    seller_username: item.seller_username || undefined,
+    product_url: item.product_url || undefined,
+    previous_slugs: Array.isArray(item.previous_slugs) ? item.previous_slugs : [],
+    seller_agreed_price:
+      item.seller_agreed_price !== null && item.seller_agreed_price !== undefined
+        ? Number(item.seller_agreed_price)
+        : undefined,
+    description: item.description || item.short_description || '',
+    price: Number(item.price) || 1000,
+    discount_price: item.discount_price ? Number(item.discount_price) : undefined,
+    stock: Number(item.stock ?? 10),
+    images: resolvedImages,
+    sizes: Array.isArray(item.sizes) ? item.sizes : [],
+    colors: Array.isArray(item.colors) ? item.colors : [],
+    is_digital: Boolean(item.is_digital),
+    digital_download_url: item.digital_download_url || undefined,
+    delivery_type: item.delivery_type || undefined,
+    delivery_fee: item.delivery_fee !== null && item.delivery_fee !== undefined ? Number(item.delivery_fee) : undefined,
+    delivery_eta: item.delivery_eta || undefined,
+    is_published: item.is_published ?? true,
+    is_approved: item.is_approved ?? true,
+    is_available: item.is_available ?? true,
+    is_featured: Boolean(item.is_featured),
+    is_flash_sale: Boolean(item.is_flash_sale),
+    is_new_arrival: Boolean(item.is_new_arrival ?? true),
+    rating: Number(item.rating ?? 4.9),
+    reviews_count: Number(item.reviews_count ?? item.review_count ?? 0),
+    created_at: item.created_at || new Date().toISOString(),
+  };
+}
+
 export function buildUniqueProductUrl(params: {
   title: string;
   sellerUsername: string;
@@ -1025,7 +1386,7 @@ export const useStore = create<AppState>()(
         }
 
         const newUser: Profile = {
-          id: `usr-${Date.now()}`,
+          id: generateUuid(),
           full_name: identifier.includes('@') ? identifier.split('@')[0].replace(/[._]/g, ' ') : 'Mega User',
           email: identifier.includes('@') ? identifier : undefined,
           phone: !identifier.includes('@') ? identifier : '',
@@ -1044,13 +1405,18 @@ export const useStore = create<AppState>()(
           isAuthenticated: true,
         }));
 
+        void supabase
+          .from('profiles')
+          .upsert(serializeProfileForSupabase(newUser))
+          .then(({ error }) => reportSupabaseError('profiles.loginUser', error));
+
         get().addToast(`Signed in as ${newUser.full_name}`, 'success', 'Welcome');
         return { success: true, message: 'Signed in successfully.', user: newUser };
       },
 
       signupUser: (data) => {
         const newUser: Profile = {
-          id: `usr-${Date.now()}`,
+          id: generateUuid(),
           full_name: data.full_name,
           email: data.email,
           phone: data.phone,
@@ -1070,6 +1436,11 @@ export const useStore = create<AppState>()(
           registeredUsers: [newUser, ...state.registeredUsers],
           isAuthenticated: true,
         }));
+
+        void supabase
+          .from('profiles')
+          .upsert(serializeProfileForSupabase(newUser))
+          .then(({ error }) => reportSupabaseError('profiles.signupUser', error));
 
         get().addToast(`Account created for ${data.full_name}!`, 'success', 'Registration Complete');
         return { success: true, message: 'Registration complete', user: newUser };
@@ -1117,10 +1488,11 @@ export const useStore = create<AppState>()(
         const existingSlug = state.stores.some((s) => s.slug === baseSlug);
         const uniqueSlug = existingSlug ? `${baseSlug}-${Math.floor(100 + Math.random() * 900)}` : baseSlug;
 
-        const storeId = `st-${Date.now()}`;
+        const storeId = generateUuid();
+        const ownerId = isUuid(state.user.id) ? state.user.id : generateUuid();
         const newStore: Store = {
           id: storeId,
-          owner_id: state.user.id,
+          owner_id: ownerId,
           name: data.storeName.trim(),
           slug: uniqueSlug,
           description: data.description.trim(),
@@ -1145,8 +1517,8 @@ export const useStore = create<AppState>()(
           status: 'active',
           featured_category: data.categories[0] || 'Electronics',
           subscription: {
-            id: `sub-${Date.now()}`,
-            seller_id: state.user.id,
+            id: generateUuid(),
+            seller_id: ownerId,
             store_id: storeId,
             plan_name: 'Mega Seller Monthly (₦500/month)',
             monthly_fee_ngn: monthlyFee,
@@ -1160,6 +1532,7 @@ export const useStore = create<AppState>()(
 
         const updatedUser: Profile = {
           ...state.user,
+          id: ownerId,
           role: state.user.role === 'admin' ? 'admin' : 'seller',
           business_name: newStore.name,
           business_address: newStore.location,
@@ -1169,9 +1542,37 @@ export const useStore = create<AppState>()(
         set({
           stores: [newStore, ...state.stores],
           user: updatedUser,
-          registeredUsers: state.registeredUsers.map((u) => (u.id === updatedUser.id ? updatedUser : u)),
+          registeredUsers: state.registeredUsers.map((u) => (u.id === state.user.id || u.id === updatedUser.id ? updatedUser : u)),
           isAuthenticated: true,
         });
+
+        // Persist store, owner profile & pending subscription globally to Supabase
+        void (async () => {
+          const { error: profErr } = await supabase
+            .from('profiles')
+            .upsert(serializeProfileForSupabase(updatedUser));
+          reportSupabaseError('profiles.registerSellerStore', profErr);
+
+          const { error: storeErr } = await supabase
+            .from('stores')
+            .upsert(serializeStoreForSupabase(newStore));
+          reportSupabaseError('stores.registerSellerStore', storeErr);
+
+          if (!storeErr && newStore.subscription) {
+            const { error: subErr } = await supabase
+              .from('seller_subscriptions')
+              .upsert({
+                id: newStore.subscription.id,
+                seller_id: ownerId,
+                store_id: storeId,
+                plan_name: newStore.subscription.plan_name,
+                monthly_fee_ngn: newStore.subscription.monthly_fee_ngn,
+                status: 'pending',
+                auto_renew: false,
+              });
+            reportSupabaseError('seller_subscriptions.registerSellerStore', subErr);
+          }
+        })();
 
         // Register free seller store on backend as pending (no charge, no trial)
         void fetch('/api/subscriptions/register-free', {
@@ -1179,9 +1580,9 @@ export const useStore = create<AppState>()(
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             storeId: newStore.id,
-            sellerId: state.user.id,
+            sellerId: ownerId,
             storeName: newStore.name,
-            sellerName: state.user.full_name,
+            sellerName: updatedUser.full_name,
             sellerEmail: newStore.contact_email,
             sellerWhatsapp: newStore.whatsapp_number,
           }),
@@ -1235,6 +1636,13 @@ export const useStore = create<AppState>()(
               },
             };
           });
+          const renewedTarget = updatedStores.find((s) => s.id === storeId);
+          if (renewedTarget && isUuid(renewedTarget.id)) {
+            void supabase
+              .from('stores')
+              .upsert(serializeStoreForSupabase(renewedTarget))
+              .then(({ error }) => reportSupabaseError('stores.renewSellerSubscription', error));
+          }
           return {
             stores: updatedStores,
             adminRevenueNgn: state.adminRevenueNgn + amountNgn,
@@ -1244,14 +1652,15 @@ export const useStore = create<AppState>()(
       revokeSellerSubscription: (storeId, reason = 'Access revoked by administrator') =>
         set((state) => {
           const nowIso = new Date().toISOString();
+          const revokedTarget = state.stores.find((s) => s.id === storeId);
           return {
             stores: state.stores.map((s) => {
               if (s.id !== storeId) return s;
               const history = s.subscription?.payment_history || [];
-              return {
+              const nextStore: Store = {
                 ...s,
                 subscription: {
-                  id: s.subscription?.id || `sub-${Date.now()}`,
+                  id: s.subscription?.id || generateUuid(),
                   seller_id: s.owner_id,
                   store_id: s.id,
                   plan_name: 'Mega Seller Monthly (₦500/month)',
@@ -1276,6 +1685,13 @@ export const useStore = create<AppState>()(
                   ],
                 },
               };
+              if (revokedTarget && isUuid(nextStore.id)) {
+                void supabase
+                  .from('stores')
+                  .upsert(serializeStoreForSupabase(nextStore))
+                  .then(({ error }) => reportSupabaseError('stores.revokeSellerSubscription', error));
+              }
+              return nextStore;
             }),
           };
         }),
@@ -1291,14 +1707,27 @@ export const useStore = create<AppState>()(
 
       addStore: (store) =>
         set((state) => {
-          get().addToast(`Store "${store.name}" registered!`, 'success', 'Store Created');
-          return { stores: [store, ...state.stores] };
+          const validStore: Store = isUuid(store.id) ? store : { ...store, id: generateUuid() };
+          void supabase
+            .from('stores')
+            .upsert(serializeStoreForSupabase(validStore))
+            .then(({ error }) => reportSupabaseError('stores.addStore', error));
+          get().addToast(`Store "${validStore.name}" registered!`, 'success', 'Store Created');
+          return { stores: [validStore, ...state.stores] };
         }),
 
       updateStore: (id, updates) =>
-        set((state) => ({
-          stores: state.stores.map((s) => (s.id === id ? { ...s, ...updates } : s)),
-        })),
+        set((state) => {
+          const updatedStores = state.stores.map((s) => (s.id === id ? { ...s, ...updates } : s));
+          const target = updatedStores.find((s) => s.id === id);
+          if (target && isUuid(target.id)) {
+            void supabase
+              .from('stores')
+              .upsert(serializeStoreForSupabase(target))
+              .then(({ error }) => reportSupabaseError('stores.updateStore', error));
+          }
+          return { stores: updatedStores };
+        }),
 
       // Rewards
       rewardActivities: [],
@@ -1465,29 +1894,76 @@ export const useStore = create<AppState>()(
       deletedProductIds: [],
       categories: MOCK_CATEGORIES,
       addCategory: (cat) =>
-        set((state) => ({
-          categories: [...state.categories, { ...cat, id: `cat-${Date.now()}` }],
-        })),
+        set((state) => {
+          const newCat = { ...cat, id: generateUuid() };
+          void supabase
+            .from('categories')
+            .upsert({
+              id: newCat.id,
+              name: newCat.name,
+              slug: newCat.slug || slugifyStoreName(newCat.name),
+              description: (newCat as any).description || null,
+              image_url: newCat.image_url || null,
+              is_active: true,
+            })
+            .then(({ error }) => reportSupabaseError('categories.addCategory', error));
+          return { categories: [...state.categories, newCat] };
+        }),
       updateCategory: (id, updates) =>
-        set((state) => ({
-          categories: state.categories.map((c) => (c.id === id ? { ...c, ...updates } : c)),
-        })),
+        set((state) => {
+          const next = state.categories.map((c) => (c.id === id ? { ...c, ...updates } : c));
+          const target = next.find((c) => c.id === id);
+          if (target && isUuid(id)) {
+            void supabase
+              .from('categories')
+              .update({
+                name: target.name,
+                slug: target.slug || slugifyStoreName(target.name),
+                image_url: target.image_url || null,
+              })
+              .eq('id', id)
+              .then(({ error }) => reportSupabaseError('categories.updateCategory', error));
+          }
+          return { categories: next };
+        }),
       deleteCategory: (id) =>
-        set((state) => ({
-          categories: state.categories.filter((c) => c.id !== id),
-        })),
+        set((state) => {
+          if (isUuid(id)) {
+            void supabase
+              .from('categories')
+              .delete()
+              .eq('id', id)
+              .then(({ error }) => reportSupabaseError('categories.deleteCategory', error));
+          }
+          return { categories: state.categories.filter((c) => c.id !== id) };
+        }),
 
       reviews: [],
       addProductReview: (review) =>
         set((state) => {
           const newReview: ProductReview = {
             ...review,
-            id: `rev-${Date.now()}`,
+            id: generateUuid(),
             created_at: new Date().toISOString(),
           };
           const productReviews = [newReview, ...state.reviews.filter((r) => r.product_id === review.product_id)];
           const avgRating =
             Math.round((productReviews.reduce((acc, r) => acc + r.rating, 0) / productReviews.length) * 10) / 10;
+
+          if (isUuid(review.product_id)) {
+            void supabase
+              .from('reviews')
+              .upsert({
+                id: newReview.id,
+                product_id: review.product_id,
+                store_id: isUuid(review.store_id) ? review.store_id : null,
+                customer_name: review.customer_name || 'Verified Buyer',
+                rating: newReview.rating,
+                comment: newReview.comment || '',
+                is_verified_purchase: true,
+              })
+              .then(({ error }) => reportSupabaseError('reviews.addProductReview', error));
+          }
 
           get().addToast('Review published! Thank you for sharing feedback.', 'success');
           return {
@@ -1523,104 +1999,182 @@ export const useStore = create<AppState>()(
       services: [],
 
       fetchGlobalSupabaseProducts: async () => {
+        const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
         try {
           set((state) => ({ globalSyncStatus: { ...state.globalSyncStatus, isSyncing: true } }));
-          const { data, error } = await supabase.from('products').select('*');
-          if (error) {
+
+          const [prodRes, storeRes, catRes, revRes, profRes, lpRes, riderRes, bkRes, lrevRes] =
+            await Promise.allSettled([
+              supabase.from('products').select('*').order('created_at', { ascending: false }),
+              supabase.from('stores').select('*').order('created_at', { ascending: false }),
+              supabase.from('categories').select('*').order('display_order', { ascending: true }),
+              supabase.from('reviews').select('*').order('created_at', { ascending: false }).limit(300),
+              supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(300),
+              supabase.from('logistics_providers').select('*').order('created_at', { ascending: false }),
+              supabase.from('dispatch_riders').select('*').order('created_at', { ascending: false }),
+              supabase.from('logistics_bookings').select('*').order('created_at', { ascending: false }).limit(200),
+              supabase.from('logistics_reviews').select('*').order('created_at', { ascending: false }).limit(200),
+            ]);
+
+          const latencyMs = Math.max(1, Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt));
+
+          if (prodRes.status === 'fulfilled' && prodRes.value.error) {
+            reportSupabaseError('fetchGlobalSupabaseProducts.products', prodRes.value.error);
             set((state) => ({
               globalSyncStatus: {
                 ...state.globalSyncStatus,
                 isSyncing: false,
                 isConnected: false,
-                error: error.message,
+                latencyMs,
+                error: prodRes.value.error.message,
               },
             }));
             return;
           }
-          if (data && Array.isArray(data) && data.length > 0) {
-            const remoteProducts: Product[] = data.map((item: any) => {
-              const resolvedTitle = item.title || item.name || 'Marketplace Product';
-              let resolvedImages = item.images;
-              if (typeof resolvedImages === 'string') {
-                try {
-                  const parsed = JSON.parse(resolvedImages);
-                  resolvedImages = Array.isArray(parsed) ? parsed : [resolvedImages];
-                } catch {
-                  resolvedImages = [resolvedImages];
-                }
-              }
-              if (!Array.isArray(resolvedImages) || resolvedImages.length === 0) {
-                resolvedImages = ['/images/hero-marketplace.jpg'];
-              }
-              return {
-                id: item.id || `prod-${Date.now()}`,
-                store_id: item.store_id || 'st-1',
-                category: item.category || 'Electronics',
-                title: resolvedTitle,
-                slug: item.product_slug || item.slug || slugifyStoreName(resolvedTitle),
-                seller_username: item.seller_username || undefined,
-                product_url: item.product_url || undefined,
-                previous_slugs: Array.isArray(item.previous_slugs) ? item.previous_slugs : [],
-                seller_agreed_price:
-                  item.seller_agreed_price !== null && item.seller_agreed_price !== undefined
-                    ? Number(item.seller_agreed_price)
-                    : undefined,
-                description: item.description || item.short_description || '',
-                price: Number(item.price) || 1000,
-                discount_price: item.discount_price ? Number(item.discount_price) : undefined,
-                stock: Number(item.stock ?? 10),
-                images: resolvedImages,
-                sizes: Array.isArray(item.sizes) ? item.sizes : [],
-                colors: Array.isArray(item.colors) ? item.colors : [],
-                is_published: item.is_published ?? true,
-                is_approved: item.is_approved ?? true,
-                is_available: item.is_available ?? true,
-                is_featured: Boolean(item.is_featured),
-                is_flash_sale: Boolean(item.is_flash_sale),
-                is_new_arrival: Boolean(item.is_new_arrival ?? true),
-                rating: Number(item.rating ?? 4.9),
-                reviews_count: Number(item.reviews_count ?? item.review_count ?? 0),
-                created_at: item.created_at || new Date().toISOString(),
-              };
-            });
 
-            set((state) => {
-              const existingMap = new Map(state.products.map((p) => [p.id, p]));
-              remoteProducts.forEach((rp) => {
-                if (!state.deletedProductIds.includes(rp.id)) {
-                  existingMap.set(rp.id, { ...existingMap.get(rp.id), ...rp });
+          const remoteProducts: Product[] =
+            prodRes.status === 'fulfilled' && Array.isArray(prodRes.value.data)
+              ? prodRes.value.data.map(normalizeRemoteProduct)
+              : [];
+
+          const remoteStores: Store[] =
+            storeRes.status === 'fulfilled' && !storeRes.value.error && Array.isArray(storeRes.value.data)
+              ? storeRes.value.data.map(normalizeRemoteStore)
+              : [];
+
+          const remoteReviews: ProductReview[] =
+            revRes.status === 'fulfilled' && !revRes.value.error && Array.isArray(revRes.value.data)
+              ? revRes.value.data.map((r: any) => ({
+                  id: String(r.id),
+                  product_id: String(r.product_id),
+                  store_id: r.store_id ? String(r.store_id) : '',
+                  customer_name: r.customer_name || 'Verified Buyer',
+                  rating: Number(r.rating ?? 5),
+                  comment: r.comment || '',
+                  is_verified_purchase: Boolean(r.is_verified_purchase ?? true),
+                  created_at: r.created_at || new Date().toISOString(),
+                }))
+              : [];
+
+          const remoteProfiles: Profile[] =
+            profRes.status === 'fulfilled' && !profRes.value.error && Array.isArray(profRes.value.data)
+              ? profRes.value.data.map(normalizeRemoteProfile)
+              : [];
+
+          const remoteProviders: LogisticsProvider[] =
+            lpRes.status === 'fulfilled' && !lpRes.value.error && Array.isArray(lpRes.value.data)
+              ? lpRes.value.data.map(normalizeRemoteLogisticsProvider)
+              : [];
+
+          const remoteRiders: DispatchRider[] =
+            riderRes.status === 'fulfilled' && !riderRes.value.error && Array.isArray(riderRes.value.data)
+              ? riderRes.value.data.map((r: any) => ({
+                  id: String(r.id),
+                  provider_id: r.provider_id ? String(r.provider_id) : '',
+                  full_name: r.full_name || 'Rider',
+                  phone: r.phone || '',
+                  avatar_url: r.avatar_url || '',
+                  vehicle_type: r.vehicle_type || 'Bike',
+                  plate_number: r.plate_number || undefined,
+                  state: r.state || '',
+                  lga: r.lga || '',
+                  is_available: r.is_available ?? true,
+                  is_verified: Boolean(r.is_verified),
+                  assigned_count: Number(r.assigned_count ?? 0),
+                  created_at: r.created_at || new Date().toISOString(),
+                }))
+              : [];
+
+          const remoteBookings: LogisticsBooking[] =
+            bkRes.status === 'fulfilled' && !bkRes.value.error && Array.isArray(bkRes.value.data)
+              ? bkRes.value.data.map(normalizeRemoteLogisticsBooking)
+              : [];
+
+          const remoteLogisticsReviews: LogisticsReview[] =
+            lrevRes.status === 'fulfilled' && !lrevRes.value.error && Array.isArray(lrevRes.value.data)
+              ? lrevRes.value.data.map((r: any) => ({
+                  id: String(r.id),
+                  provider_id: String(r.provider_id),
+                  booking_id: r.booking_id ? String(r.booking_id) : '',
+                  customer_name: r.customer_name || 'Customer',
+                  overall_rating: Number(r.overall_rating ?? 5),
+                  speed_rating: Number(r.speed_rating ?? 5),
+                  communication_rating: Number(r.communication_rating ?? 5),
+                  handling_rating: Number(r.handling_rating ?? 5),
+                  comment: r.comment || '',
+                  provider_reply: r.provider_reply || undefined,
+                  created_at: r.created_at || new Date().toISOString(),
+                }))
+              : [];
+
+          const remoteCategories: CategoryItem[] | null =
+            catRes.status === 'fulfilled' && !catRes.value.error && Array.isArray(catRes.value.data) && catRes.value.data.length > 0
+              ? catRes.value.data.map((c: any) => ({
+                  id: String(c.id),
+                  name: c.name,
+                  slug: c.slug || slugifyStoreName(c.name),
+                  description: c.description || '',
+                  image_url: c.image_url || '/images/hero-marketplace.jpg',
+                  is_active: c.is_active ?? true,
+                }))
+              : null;
+
+          set((state) => {
+            const mergeById = <T extends { id: string }>(local: T[], remote: T[], ignoreIds: string[] = []): T[] => {
+              const map = new Map<string, T>();
+              local.forEach((item) => {
+                if (!ignoreIds.includes(item.id)) map.set(item.id, item);
+              });
+              remote.forEach((item) => {
+                if (!ignoreIds.includes(item.id)) {
+                  map.set(item.id, { ...map.get(item.id), ...item });
                 }
               });
-              const merged = Array.from(existingMap.values());
-              return {
-                products: merged,
-                globalSyncStatus: {
-                  isConnected: true,
-                  latencyMs: 65,
-                  lastSyncedAt: new Date().toLocaleTimeString(),
-                  syncedCount: merged.length,
-                  isSyncing: false,
-                  error: null,
-                },
-              };
-            });
-          } else {
-            set((state) => ({
+              return Array.from(map.values());
+            };
+
+            const mergedStores = remoteStores.length > 0 ? mergeById(state.stores, remoteStores) : state.stores;
+            const mergedProducts =
+              remoteProducts.length > 0
+                ? mergeById(state.products, remoteProducts, state.deletedProductIds || []).map((p) => {
+                    const matchedStore = mergedStores.find((s) => s.id === p.store_id);
+                    return matchedStore ? { ...p, store: matchedStore } : p;
+                  })
+                : state.products;
+
+            return {
+              stores: mergedStores,
+              products: mergedProducts,
+              categories: remoteCategories ? mergeById(state.categories, remoteCategories) : state.categories,
+              reviews: remoteReviews.length > 0 ? mergeById(state.reviews, remoteReviews) : state.reviews,
+              registeredUsers:
+                remoteProfiles.length > 0 ? mergeById(state.registeredUsers, remoteProfiles) : state.registeredUsers,
+              logisticsProviders:
+                remoteProviders.length > 0 ? mergeById(state.logisticsProviders, remoteProviders) : state.logisticsProviders,
+              dispatchRiders:
+                remoteRiders.length > 0 ? mergeById(state.dispatchRiders, remoteRiders) : state.dispatchRiders,
+              logisticsBookings:
+                remoteBookings.length > 0 ? mergeById(state.logisticsBookings, remoteBookings) : state.logisticsBookings,
+              logisticsReviews:
+                remoteLogisticsReviews.length > 0
+                  ? mergeById(state.logisticsReviews, remoteLogisticsReviews)
+                  : state.logisticsReviews,
               globalSyncStatus: {
-                ...state.globalSyncStatus,
                 isConnected: true,
-                isSyncing: false,
+                latencyMs,
                 lastSyncedAt: new Date().toLocaleTimeString(),
-                syncedCount: state.products.length,
+                syncedCount: mergedProducts.length + mergedStores.length,
+                isSyncing: false,
                 error: null,
               },
-            }));
-          }
+            };
+          });
         } catch (err: any) {
           set((state) => ({
             globalSyncStatus: {
               ...state.globalSyncStatus,
               isSyncing: false,
+              isConnected: false,
               error: err?.message || 'Sync failed',
             },
           }));
@@ -1629,48 +2183,78 @@ export const useStore = create<AppState>()(
 
       syncWithGlobalSupabase: async () => {
         const state = get();
+        let syncError: string | null = null;
         try {
-          const itemsToPush = state.products.map((p) => {
-            const st = state.stores.find((s) => s.id === p.store_id);
-            const sellerUser = slugifyStoreName(p.seller_username || st?.slug || st?.name || 'seller');
-            const prodSlug = slugifyStoreName(p.slug || p.title) || p.id;
-            const url = p.product_url || `${typeof window !== 'undefined' ? window.location.origin : ''}/store/${sellerUser}/${prodSlug}`;
-            return {
-              id: p.id,
-              store_id: p.store_id,
-              seller_id: st?.owner_id || state.user.id,
-              seller_username: sellerUser,
-              name: p.title,
-              title: p.title,
-              slug: prodSlug,
-              product_slug: prodSlug,
-              product_url: url,
-              previous_slugs: p.previous_slugs || [],
-              category: p.category || 'Electronics',
-              price: p.price,
-              discount_price: p.discount_price || null,
-              seller_agreed_price: p.seller_agreed_price ?? null,
-              stock: p.stock || 5,
-              description: p.description || '',
-              short_description: (p.description || '').slice(0, 150),
-              images: p.images || [],
-              is_featured: Boolean(p.is_featured),
-              is_flash_sale: Boolean(p.is_flash_sale),
-              is_published: Boolean(p.is_published),
-              is_approved: Boolean(p.is_approved ?? true),
-              is_available: Boolean(p.is_available ?? true),
-              rating: p.rating || 5.0,
-              review_count: p.reviews_count || 0,
-            };
-          });
-          await supabase.from('products').upsert(itemsToPush);
-        } catch {
-          // Safe background fallback
+          const validStores = state.stores.filter((s) => isUuid(s.id));
+          if (validStores.length > 0) {
+            const { error: storeErr } = await supabase
+              .from('stores')
+              .upsert(validStores.map(serializeStoreForSupabase));
+            if (storeErr) {
+              reportSupabaseError('syncWithGlobalSupabase.stores', storeErr);
+              syncError = storeErr.message;
+            }
+          }
+
+          const itemsToPush = state.products
+            .filter((p) => isUuid(p.id))
+            .map((p) => {
+              const st = state.stores.find((s) => s.id === p.store_id);
+              const sellerUser = slugifyStoreName(p.seller_username || st?.slug || st?.name || 'seller');
+              const prodSlug = slugifyStoreName(p.slug || p.title) || p.id;
+              const url =
+                p.product_url ||
+                `${typeof window !== 'undefined' ? window.location.origin : ''}/store/${sellerUser}/${prodSlug}`;
+              return {
+                id: p.id,
+                store_id: isUuid(p.store_id) ? p.store_id : null,
+                seller_id: st?.owner_id || state.user.id,
+                seller_username: sellerUser,
+                name: p.title,
+                title: p.title,
+                slug: prodSlug,
+                product_slug: prodSlug,
+                product_url: url,
+                previous_slugs: p.previous_slugs || [],
+                category: p.category || 'Electronics',
+                price: p.price,
+                discount_price: p.discount_price || null,
+                seller_agreed_price: p.seller_agreed_price ?? null,
+                stock: p.stock || 5,
+                description: p.description || '',
+                short_description: (p.description || '').slice(0, 150),
+                images: p.images || [],
+                is_digital: Boolean(p.is_digital),
+                digital_download_url: p.digital_download_url || null,
+                delivery_type: p.delivery_type || null,
+                delivery_fee: p.delivery_fee ?? null,
+                delivery_eta: p.delivery_eta || null,
+                is_featured: Boolean(p.is_featured),
+                is_flash_sale: Boolean(p.is_flash_sale),
+                is_published: Boolean(p.is_published),
+                is_approved: Boolean(p.is_approved ?? true),
+                is_available: Boolean(p.is_available ?? true),
+                rating: p.rating || 5.0,
+                review_count: p.reviews_count || 0,
+              };
+            });
+
+          if (itemsToPush.length > 0) {
+            const { error: prodErr } = await supabase.from('products').upsert(itemsToPush);
+            if (prodErr) {
+              reportSupabaseError('syncWithGlobalSupabase.products', prodErr);
+              syncError = syncError || prodErr.message;
+            }
+          }
+        } catch (err: any) {
+          syncError = err?.message || 'Sync error';
         }
         await state.fetchGlobalSupabaseProducts();
         return {
-          success: true,
-          message: `Synchronized ${get().products.length} marketplace products with Supabase.`,
+          success: !syncError,
+          message: syncError
+            ? `Sync completed with warning: ${syncError}`
+            : `Synchronized ${get().stores.length} stores & ${get().products.length} products globally with Supabase.`,
           count: get().products.length,
         };
       },
@@ -1702,8 +2286,10 @@ export const useStore = create<AppState>()(
           customSlug: product.slug,
         });
 
+        const validProdId = isUuid(product.id) ? product.id : generateUuid();
         const finalProduct: Product = {
           ...product,
+          id: validProdId,
           slug: linkInfo.productSlug,
           seller_username: linkInfo.sellerUsername,
           product_url: linkInfo.productUrl,
@@ -1717,14 +2303,21 @@ export const useStore = create<AppState>()(
           products: [finalProduct, ...prev.products.filter((p) => p.id !== finalProduct.id)],
         }));
 
-        // Persist to Supabase using authenticated Supabase user if signed in, falling back safely
+        // Persist store first (avoids FK 23503) then product globally to Supabase
         (async () => {
           try {
+            if (store && isUuid(store.id)) {
+              const { error: storeErr } = await supabase
+                .from('stores')
+                .upsert(serializeStoreForSupabase(store));
+              reportSupabaseError('stores.beforeAddProduct', storeErr);
+            }
+
             const { data: authData } = await supabase.auth.getUser();
             const supabaseSellerId = authData?.user?.id || store?.owner_id || state.user.id;
-            await supabase.from('products').upsert({
+            const { error: prodErr } = await supabase.from('products').upsert({
               id: finalProduct.id,
-              store_id: finalProduct.store_id,
+              store_id: isUuid(finalProduct.store_id) ? finalProduct.store_id : null,
               seller_id: supabaseSellerId,
               seller_username: finalProduct.seller_username,
               name: finalProduct.title,
@@ -1741,12 +2334,28 @@ export const useStore = create<AppState>()(
               description: finalProduct.description || '',
               short_description: (finalProduct.description || '').slice(0, 150),
               images: finalProduct.images || [],
+              sizes: finalProduct.sizes || [],
+              colors: finalProduct.colors || [],
+              specifications: finalProduct.specifications || {},
+              is_digital: Boolean(finalProduct.is_digital),
+              digital_download_url: finalProduct.digital_download_url || null,
+              delivery_type: finalProduct.delivery_type || null,
+              delivery_fee: finalProduct.delivery_fee ?? null,
+              delivery_eta: finalProduct.delivery_eta || null,
               is_published: finalProduct.is_published,
               is_approved: finalProduct.is_approved,
               is_available: finalProduct.is_available,
             });
-          } catch {
-            // Non-blocking background sync
+            if (prodErr) {
+              reportSupabaseError('products.addProduct', prodErr);
+              get().addToast(
+                `Saved locally, but global sync reported: ${prodErr.message}`,
+                'warning',
+                'Sync Warning'
+              );
+            }
+          } catch (err) {
+            reportSupabaseError('products.addProduct.exception', err);
           }
         })();
 
@@ -1763,6 +2372,13 @@ export const useStore = create<AppState>()(
       approveProductListing: (productId, isApproved = true) =>
         set((state) => {
           const prod = state.products.find((p) => p.id === productId);
+          if (isUuid(productId)) {
+            void supabase
+              .from('products')
+              .update({ is_approved: isApproved, is_published: isApproved })
+              .eq('id', productId)
+              .then(({ error }) => reportSupabaseError('products.approveProductListing', error));
+          }
           get().addToast(
             isApproved ? `Approved "${prod?.title || 'Product'}".` : 'Product set to pending review.',
             isApproved ? 'success' : 'info'
@@ -1779,9 +2395,22 @@ export const useStore = create<AppState>()(
           const updatedUsers = state.registeredUsers.map((u) =>
             u.id === userId ? { ...u, is_seller_approved: isApproved } : u
           );
-          const updatedStores = state.stores.map((s) =>
-            s.owner_id === userId ? { ...s, is_approved: isApproved, status: isApproved ? ('active' as const) : ('suspended' as const) } : s
-          );
+          const updatedStores = state.stores.map((s) => {
+            if (s.owner_id !== userId) return s;
+            const nextStore: Store = {
+              ...s,
+              is_approved: isApproved,
+              status: isApproved ? ('active' as const) : ('suspended' as const),
+            };
+            if (isUuid(nextStore.id)) {
+              void supabase
+                .from('stores')
+                .update({ is_approved: nextStore.is_approved, status: nextStore.status })
+                .eq('id', nextStore.id)
+                .then(({ error }) => reportSupabaseError('stores.approveSellerAccount', error));
+            }
+            return nextStore;
+          });
           get().addToast(isApproved ? 'Seller approved and active.' : 'Seller status updated.', 'info');
           return { registeredUsers: updatedUsers, stores: updatedStores };
         }),
@@ -1822,30 +2451,32 @@ export const useStore = create<AppState>()(
           products: prev.products.map((p) => (p.id === id ? updatedProduct : p)),
         }));
 
-        try {
-          supabase
-            .from('products')
-            .update({
-              title: updatedProduct.title,
-              name: updatedProduct.title,
-              slug: updatedProduct.slug,
-              product_slug: updatedProduct.slug,
-              product_url: updatedProduct.product_url,
-              previous_slugs: updatedProduct.previous_slugs || [],
-              price: updatedProduct.price,
-              discount_price: updatedProduct.discount_price ?? null,
-              seller_agreed_price: updatedProduct.seller_agreed_price ?? null,
-              stock: updatedProduct.stock,
-              description: updatedProduct.description,
-              images: updatedProduct.images,
-              is_available: updatedProduct.is_available,
-              is_published: updatedProduct.is_published,
-              is_approved: updatedProduct.is_approved,
-            })
-            .eq('id', id)
-            .then(() => {});
-        } catch {
-          // Background sync
+        if (isUuid(id)) {
+          try {
+            supabase
+              .from('products')
+              .update({
+                title: updatedProduct.title,
+                name: updatedProduct.title,
+                slug: updatedProduct.slug,
+                product_slug: updatedProduct.slug,
+                product_url: updatedProduct.product_url,
+                previous_slugs: updatedProduct.previous_slugs || [],
+                price: updatedProduct.price,
+                discount_price: updatedProduct.discount_price ?? null,
+                seller_agreed_price: updatedProduct.seller_agreed_price ?? null,
+                stock: updatedProduct.stock,
+                description: updatedProduct.description,
+                images: updatedProduct.images,
+                is_available: updatedProduct.is_available,
+                is_published: updatedProduct.is_published,
+                is_approved: updatedProduct.is_approved,
+              })
+              .eq('id', id)
+              .then(({ error }) => reportSupabaseError('products.updateProduct', error));
+          } catch (err) {
+            reportSupabaseError('products.updateProduct.exception', err);
+          }
         }
 
         get().addToast('Product updated.', 'info');
@@ -1853,6 +2484,13 @@ export const useStore = create<AppState>()(
 
       deleteProduct: (id) =>
         set((state) => {
+          if (isUuid(id)) {
+            void supabase
+              .from('products')
+              .delete()
+              .eq('id', id)
+              .then(({ error }) => reportSupabaseError('products.deleteProduct', error));
+          }
           get().addToast('Product removed from marketplace.', 'info');
           return {
             deletedProductIds: [...new Set([...(state.deletedProductIds || []), id])],
@@ -2196,11 +2834,19 @@ export const useStore = create<AppState>()(
               customer_city_state: newOrder.customer_city_state || '',
               items: newOrder.items,
             })
-            .then(() => {});
-          supabase.from('order_status_history').upsert(historyEntry).then(() => {});
-          supabase.from('marketplace_commissions').upsert(commissionRecords).then(() => {});
-        } catch {
-          // Safe background fallback
+            .then(({ error }) => reportSupabaseError('orders.createOrder', error));
+          supabase
+            .from('order_status_history')
+            .upsert(historyEntry)
+            .then(({ error }) => reportSupabaseError('order_status_history.createOrder', error));
+          if (commissionRecords.length > 0) {
+            supabase
+              .from('marketplace_commissions')
+              .upsert(commissionRecords)
+              .then(({ error }) => reportSupabaseError('marketplace_commissions.createOrder', error));
+          }
+        } catch (err) {
+          reportSupabaseError('orders.createOrder.exception', err);
         }
 
         const addrText =
@@ -2892,6 +3538,128 @@ export const useStore = create<AppState>()(
               }));
             }
           )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'products' },
+            (payload) => {
+              if (payload.eventType === 'DELETE') {
+                const delId = String((payload.old as any)?.id || '');
+                if (!delId) return;
+                set((prev) => ({ products: prev.products.filter((p) => p.id !== delId) }));
+                return;
+              }
+              const raw = payload.new as any;
+              if (!raw?.id) return;
+              const normalized = normalizeRemoteProduct(raw);
+              set((prev) => {
+                if ((prev.deletedProductIds || []).includes(normalized.id)) return prev;
+                const matchedStore = prev.stores.find((s) => s.id === normalized.store_id);
+                const withStore = matchedStore ? { ...normalized, store: matchedStore } : normalized;
+                const exists = prev.products.some((p) => p.id === normalized.id);
+                return {
+                  products: exists
+                    ? prev.products.map((p) => (p.id === normalized.id ? { ...p, ...withStore } : p))
+                    : [withStore, ...prev.products],
+                };
+              });
+            }
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'stores' },
+            (payload) => {
+              if (payload.eventType === 'DELETE') {
+                const delId = String((payload.old as any)?.id || '');
+                if (!delId) return;
+                set((prev) => ({ stores: prev.stores.filter((s) => s.id !== delId) }));
+                return;
+              }
+              const raw = payload.new as any;
+              if (!raw?.id) return;
+              const normalized = normalizeRemoteStore(raw);
+              set((prev) => {
+                const exists = prev.stores.some((s) => s.id === normalized.id);
+                return {
+                  stores: exists
+                    ? prev.stores.map((s) => (s.id === normalized.id ? { ...s, ...normalized } : s))
+                    : [normalized, ...prev.stores],
+                };
+              });
+            }
+          )
+          .on(
+            'postgres_changes',
+            { event: 'INSERT', schema: 'public', table: 'reviews' },
+            (payload) => {
+              const r = payload.new as any;
+              if (!r?.id) return;
+              const rev: ProductReview = {
+                id: String(r.id),
+                product_id: String(r.product_id),
+                store_id: r.store_id ? String(r.store_id) : '',
+                customer_name: r.customer_name || 'Verified Buyer',
+                rating: Number(r.rating ?? 5),
+                comment: r.comment || '',
+                is_verified_purchase: Boolean(r.is_verified_purchase ?? true),
+                created_at: r.created_at || new Date().toISOString(),
+              };
+              set((prev) => {
+                if (prev.reviews.some((item) => item.id === rev.id)) return prev;
+                return { reviews: [rev, ...prev.reviews] };
+              });
+            }
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'profiles' },
+            (payload) => {
+              const raw = payload.new as any;
+              if (!raw?.id) return;
+              const prof = normalizeRemoteProfile(raw);
+              set((prev) => {
+                const exists = prev.registeredUsers.some((u) => u.id === prof.id);
+                return {
+                  registeredUsers: exists
+                    ? prev.registeredUsers.map((u) => (u.id === prof.id ? { ...u, ...prof } : u))
+                    : [prof, ...prev.registeredUsers],
+                };
+              });
+            }
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'logistics_providers' },
+            (payload) => {
+              const raw = payload.new as any;
+              if (!raw?.id) return;
+              const lp = normalizeRemoteLogisticsProvider(raw);
+              set((prev) => {
+                const exists = prev.logisticsProviders.some((p) => p.id === lp.id);
+                return {
+                  logisticsProviders: exists
+                    ? prev.logisticsProviders.map((p) => (p.id === lp.id ? { ...p, ...lp } : p))
+                    : [lp, ...prev.logisticsProviders],
+                };
+              });
+            }
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'logistics_bookings' },
+            (payload) => {
+              const raw = payload.new as any;
+              if (!raw?.id) return;
+              const bk = normalizeRemoteLogisticsBooking(raw);
+              set((prev) => {
+                const exists = prev.logisticsBookings.some((b) => b.id === bk.id);
+                return {
+                  logisticsBookings: exists
+                    ? prev.logisticsBookings.map((b) => (b.id === bk.id ? { ...b, ...bk } : b))
+                    : [bk, ...prev.logisticsBookings],
+                };
+              });
+            }
+          )
           .subscribe();
 
         return () => {
@@ -3293,8 +4061,8 @@ export const useStore = create<AppState>()(
 
         const now = new Date().toISOString();
         const newProvider: LogisticsProvider = {
-          id: `lgs-prov-${Date.now()}`,
-          owner_id: state.user.id,
+          id: generateUuid(),
+          owner_id: isUuid(state.user.id) ? state.user.id : generateUuid(),
           full_name: data.fullName.trim(),
           company_name: data.companyName.trim(),
           slug,
@@ -3357,6 +4125,11 @@ export const useStore = create<AppState>()(
           isAuthenticated: true,
         });
 
+        void supabase
+          .from('logistics_providers')
+          .upsert(serializeLogisticsProviderForSupabase(newProvider))
+          .then(({ error }) => reportSupabaseError('logistics_providers.register', error));
+
         get().addToast(
           `Logistics profile "${newProvider.company_name}" submitted! Pending Super Admin verification.`,
           'success',
@@ -3366,15 +4139,23 @@ export const useStore = create<AppState>()(
       },
 
       updateLogisticsProvider: (id, updates) =>
-        set((state) => ({
-          logisticsProviders: state.logisticsProviders.map((p) => (p.id === id ? { ...p, ...updates } : p)),
-        })),
+        set((state) => {
+          const next = state.logisticsProviders.map((p) => (p.id === id ? { ...p, ...updates } : p));
+          const target = next.find((p) => p.id === id);
+          if (target && isUuid(target.id)) {
+            void supabase
+              .from('logistics_providers')
+              .upsert(serializeLogisticsProviderForSupabase(target))
+              .then(({ error }) => reportSupabaseError('logistics_providers.update', error));
+          }
+          return { logisticsProviders: next };
+        }),
 
       verifyLogisticsProvider: (id, decision) =>
         set((state) => {
           const updated = state.logisticsProviders.map((p) => {
             if (p.id !== id) return p;
-            return {
+            const nextProvider: LogisticsProvider = {
               ...p,
               is_verified: decision === 'verified',
               verification_status: decision,
@@ -3385,6 +4166,13 @@ export const useStore = create<AppState>()(
                   decision === 'verified' ? ('approved' as const) : decision === 'rejected' ? ('rejected' as const) : d.verification_status,
               })),
             };
+            if (isUuid(nextProvider.id)) {
+              void supabase
+                .from('logistics_providers')
+                .upsert(serializeLogisticsProviderForSupabase(nextProvider))
+                .then(({ error }) => reportSupabaseError('logistics_providers.verify', error));
+            }
+            return nextProvider;
           });
           get().addToast(`Logistics provider marked as ${decision}.`, decision === 'verified' ? 'success' : 'info');
           return { logisticsProviders: updated };
@@ -3393,24 +4181,66 @@ export const useStore = create<AppState>()(
       addDispatchRider: (rider) => {
         const created: DispatchRider = {
           ...rider,
-          id: `rdr-${Date.now()}`,
+          id: generateUuid(),
           assigned_count: 0,
           created_at: new Date().toISOString(),
         };
         set((state) => ({ dispatchRiders: [created, ...state.dispatchRiders] }));
+        if (isUuid(created.provider_id)) {
+          void supabase
+            .from('dispatch_riders')
+            .upsert({
+              id: created.id,
+              provider_id: created.provider_id,
+              full_name: created.full_name,
+              phone: created.phone,
+              avatar_url: created.avatar_url || null,
+              vehicle_type: created.vehicle_type,
+              plate_number: created.plate_number || null,
+              state: created.state || null,
+              lga: created.lga || null,
+              is_available: created.is_available,
+              is_verified: created.is_verified,
+              assigned_count: 0,
+            })
+            .then(({ error }) => reportSupabaseError('dispatch_riders.add', error));
+        }
         get().addToast(`Dispatch rider "${created.full_name}" added.`, 'success');
         return created;
       },
 
       updateDispatchRider: (id, updates) =>
-        set((state) => ({
-          dispatchRiders: state.dispatchRiders.map((r) => (r.id === id ? { ...r, ...updates } : r)),
-        })),
+        set((state) => {
+          const next = state.dispatchRiders.map((r) => (r.id === id ? { ...r, ...updates } : r));
+          const target = next.find((r) => r.id === id);
+          if (target && isUuid(id)) {
+            void supabase
+              .from('dispatch_riders')
+              .update({
+                full_name: target.full_name,
+                phone: target.phone,
+                vehicle_type: target.vehicle_type,
+                plate_number: target.plate_number || null,
+                is_available: target.is_available,
+                is_verified: target.is_verified,
+              })
+              .eq('id', id)
+              .then(({ error }) => reportSupabaseError('dispatch_riders.update', error));
+          }
+          return { dispatchRiders: next };
+        }),
 
       deleteDispatchRider: (id) =>
-        set((state) => ({
-          dispatchRiders: state.dispatchRiders.filter((r) => r.id !== id),
-        })),
+        set((state) => {
+          if (isUuid(id)) {
+            void supabase
+              .from('dispatch_riders')
+              .delete()
+              .eq('id', id)
+              .then(({ error }) => reportSupabaseError('dispatch_riders.delete', error));
+          }
+          return { dispatchRiders: state.dispatchRiders.filter((r) => r.id !== id) };
+        }),
 
       createLogisticsBooking: (input) => {
         const state = get();
@@ -3437,7 +4267,7 @@ export const useStore = create<AppState>()(
         const isPodAllowed = Boolean(input.isPod && input.podAuthorizedBySeller && provider.supports_pod);
 
         const booking: LogisticsBooking = {
-          id: `lbk-${Date.now()}`,
+          id: generateUuid(),
           booking_reference: bookingRef,
           tracking_number: trackingNumber,
           order_id: input.orderId,
@@ -3501,6 +4331,11 @@ export const useStore = create<AppState>()(
           message: `Tracking ${booking.tracking_number} with ${provider.company_name}`,
           link: `/track?tracking=${booking.tracking_number}`,
         });
+
+        void supabase
+          .from('logistics_bookings')
+          .upsert(serializeLogisticsBookingForSupabase(booking))
+          .then(({ error }) => reportSupabaseError('logistics_bookings.create', error));
 
         syncTrackingToServer(booking);
         fireLogisticsNotification({
@@ -3597,6 +4432,12 @@ export const useStore = create<AppState>()(
 
         if (updatedBooking) {
           const bk = updatedBooking as LogisticsBooking;
+          if (isUuid(bk.id)) {
+            void supabase
+              .from('logistics_bookings')
+              .upsert(serializeLogisticsBookingForSupabase(bk))
+              .then(({ error }) => reportSupabaseError('logistics_bookings.respond', error));
+          }
           syncTrackingToServer(bk);
           fireLogisticsNotification({
             templateKey: decision === 'reject' ? 'logistics_booking_rejected' : 'logistics_booking_accepted',
@@ -3761,6 +4602,12 @@ export const useStore = create<AppState>()(
 
         if (updatedBooking) {
           const bk = updatedBooking as LogisticsBooking;
+          if (isUuid(bk.id)) {
+            void supabase
+              .from('logistics_bookings')
+              .upsert(serializeLogisticsBookingForSupabase(bk))
+              .then(({ error }) => reportSupabaseError('logistics_bookings.updateStatus', error));
+          }
           syncTrackingToServer(bk);
 
           get().pushUserNotification({
@@ -3810,13 +4657,29 @@ export const useStore = create<AppState>()(
         set((state) => {
           const created: LogisticsReview = {
             ...review,
-            id: `lrev-${Date.now()}`,
+            id: generateUuid(),
             created_at: new Date().toISOString(),
           };
           const allForProvider = [created, ...state.logisticsReviews.filter((r) => r.provider_id === review.provider_id)];
           const avg =
             Math.round((allForProvider.reduce((sum, r) => sum + r.overall_rating, 0) / allForProvider.length) * 100) /
             100;
+          if (isUuid(created.provider_id)) {
+            void supabase
+              .from('logistics_reviews')
+              .upsert({
+                id: created.id,
+                provider_id: created.provider_id,
+                booking_id: isUuid(created.booking_id) ? created.booking_id : null,
+                customer_name: created.customer_name || 'Customer',
+                overall_rating: created.overall_rating,
+                speed_rating: created.speed_rating,
+                communication_rating: created.communication_rating,
+                handling_rating: created.handling_rating,
+                comment: created.comment || '',
+              })
+              .then(({ error }) => reportSupabaseError('logistics_reviews.add', error));
+          }
           get().addToast('Delivery rating submitted! Thank you.', 'success');
           return {
             logisticsReviews: [created, ...state.logisticsReviews],
@@ -4072,22 +4935,12 @@ export const useStore = create<AppState>()(
         }));
 
         try {
-          supabase
+          const { error: profErr } = await supabase
             .from('profiles')
-            .upsert({
-              id: newUser.id,
-              email: newUser.email,
-              full_name: newUser.full_name,
-              phone: newUser.phone,
-              role: newUser.role,
-              business_name: newUser.business_name || null,
-              email_verified: emailVerified,
-              allow_public_order_notifications: true,
-              verification_status: newUser.verification_status,
-            })
-            .then(() => {});
-        } catch {
-          // Safe background mirror
+            .upsert(serializeProfileForSupabase(newUser));
+          reportSupabaseError('profiles.signupWithSupabase', profErr);
+        } catch (err) {
+          reportSupabaseError('profiles.signupWithSupabase.exception', err);
         }
 
         if (input.acceptedPolicies) {

@@ -25,6 +25,7 @@ import { RotatingLoader } from './RotatingLoader';
 import { LiveOrderNotifications } from './LiveOrderNotifications';
 import { AppInstallPrompt, PWAInstallButton } from './AppInstallPrompt';
 import { OfflineIndicator } from './OfflineIndicator';
+import { SUPABASE_RECONNECTED_EVENT } from '../lib/supabase';
 
 const DEFAULT_LOGO_URL = 'https://i.ibb.co/zVdrDn6n/Mega-Store-Shopping-Logo.png';
 
@@ -73,15 +74,24 @@ export function Layout() {
     location.pathname.startsWith('/$admin') ||
     location.pathname.startsWith('/%admin');
 
-  // Hydrate dynamic CMS, experience settings, gateways, revenue settings, Supabase products & Realtime sync on startup
+  // Hydrate dynamic CMS, experience settings, gateways, revenue settings, Supabase data & Realtime sync on startup
   useEffect(() => {
     loadPublicCms();
     loadPublicExperience();
     loadPublicGateways();
     syncRevenueSettings();
     fetchGlobalSupabaseProducts();
-    const unsubscribe = initRealtimeMarketplaceSync();
+    let unsubscribe = initRealtimeMarketplaceSync();
+
+    const handleReconnect = () => {
+      unsubscribe?.();
+      fetchGlobalSupabaseProducts();
+      unsubscribe = initRealtimeMarketplaceSync();
+    };
+    window.addEventListener(SUPABASE_RECONNECTED_EVENT, handleReconnect);
+
     return () => {
+      window.removeEventListener(SUPABASE_RECONNECTED_EVENT, handleReconnect);
       unsubscribe?.();
     };
   }, []);
